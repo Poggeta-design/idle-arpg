@@ -49,7 +49,8 @@ jobs:
           rm /tmp/templates.tpz
 
       - name: Stamp the build number
-        run: echo "{\"build\": ${{ github.run_number }}}" > build_info.json
+        run: |
+          echo "{\"build\": ${{ github.run_number }}}" > build_info.json
 
       - name: Import and test
         run: |
