@@ -62,7 +62,8 @@ jobs:
           mkdir -p export
           ~/godot/godot --headless --path . --export-release "Windows Desktop" export/IdleARPG.exe
           test $(stat -c %s export/IdleARPG.exe) -gt 50000000
-          cp build_info.json export/version.json
+          echo "{\"build\": ${{ github.run_number }}, \"size\": $(stat -c %s export/IdleARPG.exe)}" > export/version.json
+          cat export/version.json
 
       - name: Publish to the latest release
         env:
