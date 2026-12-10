@@ -73,7 +73,7 @@ var text_layer := Node2D.new()
 
 
 func _ready() -> void:
-	font = ThemeDB.fallback_font
+	font = UiTheme.font("bold")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -317,12 +317,15 @@ func _draw_ground() -> void:
 		return
 	var tiles := Art.floors(sim.zone_id)
 	var length := int(zone_length())
+	# Even out zones: bright dirt and dark stone end up at a similar gloom.
+	var bright := _tile_brightness(tiles)
+	var norm := clampf(0.09 / maxf(bright, 0.01), 0.3, 1.35)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sim.seed_value * 31
 	for gx in range(-14, length + 14):
 		for gy in range(-17, 17):
 			var dist := absf(gy + 0.5)
-			var light := lerpf(0.78, 0.22, clampf((dist - 3.0) / 13.0, 0.0, 1.0))
+			var light := lerpf(0.78, 0.22, clampf((dist - 3.0) / 13.0, 0.0, 1.0)) * norm
 			if tiles.is_empty():
 				ground.draw_rect(Rect2(gx * PX, gy * PX, PX, PX), Color("2a221c") * light)
 				continue
@@ -331,6 +334,32 @@ func _draw_ground() -> void:
 	for d in decals:
 		if d["tex"] != null:
 			ground.draw_texture(d["tex"], d["pos"] - Vector2(16, 16), Color(0.7, 0.7, 0.7, d["alpha"]))
+
+
+static var _brightness_cache := {}
+
+
+func _tile_brightness(tiles: Array[Texture2D]) -> float:
+	if tiles.is_empty():
+		return 0.32
+	var key := tiles[0].resource_path
+	if _brightness_cache.has(key):
+		return _brightness_cache[key]
+	var total := 0.0
+	var n := 0
+	for t in tiles:
+		var img := t.get_image()
+		if img == null:
+			continue
+		if img.is_compressed():
+			img.decompress()
+		for y in range(0, img.get_height(), 4):
+			for x in range(0, img.get_width(), 4):
+				total += img.get_pixel(x, y).get_luminance()
+				n += 1
+	var b := total / maxf(1.0, n) if n > 0 else 0.32
+	_brightness_cache[key] = b
+	return b
 
 
 func _draw_lights() -> void:

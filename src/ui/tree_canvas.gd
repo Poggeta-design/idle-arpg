@@ -21,12 +21,50 @@ func _tree_to_screen(p: Array) -> Vector2:
 func _node_radius(kind: String) -> float:
 	match kind:
 		"keystone":
-			return 17.0 * zoom
+			return 22.0 * zoom
 		"notable":
-			return 13.0 * zoom
-		"start":
 			return 16.0 * zoom
+		"start":
+			return 20.0 * zoom
 	return 8.0 * zoom
+
+
+var stars: Array = []
+var clock := 0.0
+## Recently taken or refunded nodes, for a ripple effect: id -> seconds.
+var ripples := {}
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	for i in 420:
+		stars.append({"p": Vector2(rng.randf_range(-40, 40), rng.randf_range(-40, 40)), "s": rng.randf_range(0.5, 1.8), "ph": rng.randf() * TAU, "depth": rng.randf_range(0.2, 0.6)})
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	clock += delta
+	for id in ripples.keys():
+		ripples[id] += delta
+		if ripples[id] > 0.8:
+			ripples.erase(id)
+	queue_redraw()
+
+
+func ripple(id: String) -> void:
+	ripples[id] = 0.0
+
+
+func _icon_for(id: String, node: Dictionary) -> Texture2D:
+	var t := Art.tex("res://assets/art/icons/%s.png" % id)
+	if t != null:
+		return t
+	if node["type"] == "start":
+		return Art.tex("res://assets/art/icons/start.png")
+	return Art.tex("res://assets/art/icons/%s.png" % theme_name(node))
 
 
 func _draw() -> void:
@@ -36,61 +74,135 @@ func _draw() -> void:
 	var prof := window.profile
 	var taken: Array = prof.d["passives"]
 	var start := prof.start_node()
-	draw_rect(Rect2(Vector2.ZERO, size), Color("0d0a08"))
-	# Links first.
+	var glow := Art.glow()
+	# Night sky: deep colour, nebula clouds by region, and drifting stars.
+	draw_rect(Rect2(Vector2.ZERO, size), Color("07060a"))
+	for neb in [[Vector2(0, -9), Color(0.5, 0.25, 0.1)], [Vector2(-9, 5), Color(0.45, 0.12, 0.12)], [Vector2(9, 5), Color(0.15, 0.2, 0.45)], [Vector2(0, 9), Color(0.35, 0.3, 0.1)]]:
+		var c := _tree_to_screen([neb[0].x, neb[0].y])
+		var r := 900.0 * zoom
+		draw_texture_rect(glow, Rect2(c - Vector2(r, r) / 2.0, Vector2(r, r)), false, Color(neb[1], 0.22))
+	for st in stars:
+		var p: Vector2 = size / 2.0 + pan * st["depth"] + st["p"] * UNIT * zoom * 0.9
+		if Rect2(Vector2.ZERO, size).has_point(p):
+			var tw := 0.45 + 0.4 * sin(clock * 1.3 + st["ph"])
+			draw_circle(p, st["s"], Color(0.85, 0.82, 0.95, tw))
+
+	# Links: faint threads, golden glowing paths once taken, green where you can go next.
 	for id in data.passives:
 		var a := _tree_to_screen(data.passives[id]["position"])
 		for link in data.passives[id]["links"]:
 			if String(link) < String(id):
 				continue
 			var b := _tree_to_screen(data.passives[link]["position"])
-			var on: bool = (taken.has(id) or id == start) and (taken.has(link) or link == start)
-			draw_line(a, b, Color("d8a84a") if on else Color("3a3029"), (4.0 if on else 2.5) * zoom)
-	# Then nodes.
+			var a_on: bool = taken.has(id) or id == start
+			var b_on: bool = taken.has(link) or link == start
+			if a_on and b_on:
+				draw_line(a, b, Color(1.0, 0.7, 0.25, 0.18), 12.0 * zoom)
+				draw_line(a, b, Color(1.0, 0.78, 0.35, 0.45), 6.0 * zoom)
+				draw_line(a, b, Color("ffe6a8"), 2.5 * zoom)
+				# A spark travels along each lit path.
+				var k := fposmod(clock * 0.45 + float(hash(id + link) % 100) / 100.0, 1.0)
+				draw_circle(a.lerp(b, k), 2.5 * zoom + 1.0, Color(1, 0.95, 0.8, 0.9))
+			elif a_on or b_on:
+				var pulse := 0.35 + 0.25 * sin(clock * 3.0)
+				draw_line(a, b, Color(0.5, 0.9, 0.45, pulse), 3.0 * zoom)
+			else:
+				draw_line(a, b, Color(0.55, 0.5, 0.6, 0.22), 2.0 * zoom)
+
+	# Nodes.
 	for id in data.passives:
 		var node: Dictionary = data.passives[id]
 		var p := _tree_to_screen(node["position"])
 		var r := _node_radius(node["type"])
 		var is_taken: bool = taken.has(id) or id == start
 		var can_take := prof.can_allocate(id)
-		var fill := Color("1c1612")
-		var ring := Color("5a4a3a")
+		var tcol := theme_color(node)
+		var kind: String = node["type"]
 		if is_taken:
-			fill = Color("c8913a") if node["type"] == "small" else Color("e8b84a")
-			ring = Color("ffe0a0")
+			var gs := r * 5.0
+			draw_texture_rect(glow, Rect2(p - Vector2(gs, gs) / 2.0, Vector2(gs, gs)), false, Color(1.0, 0.75, 0.3, 0.5))
+		elif can_take:
+			var gs := r * (4.0 + 0.6 * sin(clock * 3.0))
+			draw_texture_rect(glow, Rect2(p - Vector2(gs, gs) / 2.0, Vector2(gs, gs)), false, Color(0.4, 1.0, 0.4, 0.35))
+		var ring := Color(0.42, 0.38, 0.45)
+		if is_taken:
+			ring = Color("ffd98a")
 		elif can_take:
 			ring = Color("9be07a")
-			fill = Color("2a3a22")
-		var theme := theme_color(node)
-		if not is_taken and not can_take:
-			ring = ring.lerp(theme, 0.55)
-		elif is_taken:
-			fill = fill.lerp(theme, 0.35)
-		if node["type"] == "keystone":
-			ring = ring.lerp(Color("e06040"), 0.4)
+		else:
+			ring = ring.lerp(tcol, 0.35)
+		if kind == "keystone":
+			ring = ring.lerp(Color("ff7050"), 0.35)
 		if id == hovered:
 			ring = Color.WHITE
 		if search.length() >= 2 and matches(id):
-			draw_arc(p, r + 9.0 * zoom, 0, TAU, 24, Color("5fd0ff"), 3.0)
-		if node["type"] == "keystone" or node["type"] == "start":
-			var pts := PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)])
-			var outline := PackedVector2Array([p + Vector2(0, -r - 3), p + Vector2(r + 3, 0), p + Vector2(0, r + 3), p + Vector2(-r - 3, 0)])
-			draw_colored_polygon(outline, ring)
-			draw_colored_polygon(pts, fill)
+			draw_arc(p, r + 10.0 * zoom, 0, TAU, 28, Color("5fd0ff"), 3.0)
+		if kind == "small":
+			draw_circle(p, r + 2.5 * zoom, Color.BLACK)
+			draw_circle(p, r + 1.5 * zoom, ring)
+			draw_circle(p, r, tcol if is_taken else tcol.darkened(0.7))
+			if is_taken:
+				draw_circle(p, r * 0.45, Color(1, 1, 1, 0.8))
 		else:
-			draw_circle(p, r + 3.0 * zoom, ring)
-			draw_circle(p, r, fill)
-	# Labels for notables and keystones when zoomed in enough.
-	var font := ThemeDB.fallback_font
+			var icon := _icon_for(id, node)
+			# Ornate frame: a dark disc, the icon, then a ring (and a diamond for keystones).
+			draw_circle(p, r + 4.0 * zoom, Color.BLACK)
+			if icon != null:
+				var col := Color.WHITE if is_taken else (Color(0.8, 0.8, 0.8) if can_take else Color(0.38, 0.36, 0.4))
+				draw_texture_rect(icon, Rect2(p - Vector2(r, r) * 0.8, Vector2(r, r) * 1.6), false, col)
+			draw_arc(p, r, 0, TAU, 36, ring, 3.0 * zoom + 1.0)
+			if kind == "keystone":
+				var d := r + 7.0 * zoom
+				var pts := PackedVector2Array([p + Vector2(0, -d), p + Vector2(d, 0), p + Vector2(0, d), p + Vector2(-d, 0), p + Vector2(0, -d)])
+				draw_polyline(pts, ring, 2.0 * zoom + 1.0)
+			elif kind == "start":
+				draw_arc(p, r + 6.0 * zoom, 0, TAU, 36, Color(ring, 0.5), 1.5)
+		if ripples.has(id):
+			var k: float = ripples[id] / 0.8
+			draw_arc(p, r + 40.0 * zoom * k, 0, TAU, 32, Color(1.0, 0.85, 0.5, 1.0 - k), 3.0)
+
+	# Names for notables and keystones.
+	var font := UiTheme.font("title")
 	for id in data.passives:
 		var node: Dictionary = data.passives[id]
 		if node["type"] == "keystone" or (node["type"] == "notable" and zoom >= 0.5):
-			var fs := maxi(10, int((15 if node["type"] == "keystone" else 13) * maxf(zoom, 0.75)))
+			var fs := maxi(10, int((14 if node["type"] == "keystone" else 12) * maxf(zoom, 0.8)))
 			var w := font.get_string_size(node["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			var p := _tree_to_screen(node["position"]) + Vector2(-w / 2.0, _node_radius(node["type"]) + fs + 2)
-			var col := Color("e8d9b0") if taken.has(id) else (Color("e07a5a") if node["type"] == "keystone" else Color("9a8c78"))
-			draw_string_outline(font, p, node["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color.BLACK)
+			var p := _tree_to_screen(node["position"]) + Vector2(-w / 2.0, _node_radius(node["type"]) + fs + 6 * zoom)
+			var col := Color("ffe6a8") if taken.has(id) else (Color("ff9070") if node["type"] == "keystone" else Color("a89c88"))
+			draw_string_outline(font, p, node["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color.BLACK)
 			draw_string(font, p, node["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+## A short theme name for a node (picks its icon), from its first modifier.
+static func theme_name(node: Dictionary) -> String:
+	var mods: Array = node.get("modifiers", [])
+	if mods.is_empty():
+		return "physical"
+	var md: Dictionary = mods[0]
+	var stat := String(md["stat"])
+	var tags: Array = md.get("tags", [])
+	if tags.has("Fire") or stat in ["added_fire", "ignite_chance", "burn_damage", "corpse_explode"]:
+		return "fire"
+	if tags.has("Cold") or stat == "chill_chance":
+		return "cold"
+	if tags.has("Lightning") or stat == "shock_chance":
+		return "lightning"
+	if stat in ["life_leech"]:
+		return "leech"
+	if stat in ["life", "life_on_kill", "life_regen"]:
+		return "life"
+	if stat in ["mana", "mana_regen", "mana_on_kill"]:
+		return "mana"
+	if stat in ["armour", "block_chance", "damage_reduction", "fire_res", "cold_res", "lightning_res"]:
+		return "defense"
+	if stat.begins_with("crit") or stat in ["cull", "damage_vs_unique"]:
+		return "crit"
+	if stat in ["speed", "speed_on_kill", "move_speed"] or tags.has("Spell"):
+		return "speed"
+	if stat == "area" or tags.has("Area"):
+		return "area"
+	return "physical"
 
 
 ## A colour hint for what a node is about, from its first modifier.
@@ -155,7 +267,7 @@ func _gui_input(event: InputEvent) -> void:
 			if id == "":
 				window.tip.hide()
 			else:
-				window.tip.show_text(window.node_tooltip(id))
+				window.tip.show_cards(window.node_tooltip(id))
 			queue_redraw()
 	elif event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
@@ -171,13 +283,17 @@ func _gui_input(event: InputEvent) -> void:
 				if drag_moved < 6.0:
 					var id := _node_at(event.position)
 					if id != "" and window.profile.allocate(id):
+						ripple(id)
+						Sfx.play("passive")
 						window.changed()
-						window.tip.show_text(window.node_tooltip(id))
+						window.tip.show_cards(window.node_tooltip(id))
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			var id := _node_at(event.position)
 			if id != "" and window.profile.refund(id):
+				ripple(id)
+				Sfx.play("refund")
 				window.changed()
-				window.tip.show_text(window.node_tooltip(id))
+				window.tip.show_cards(window.node_tooltip(id))
 
 
 func _zoom_at(at: Vector2, factor: float) -> void:

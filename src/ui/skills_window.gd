@@ -90,12 +90,24 @@ func refresh() -> void:
 
 func _skill_row(slot: int, skills: Array, unlocked: Array, current: CharacterBuild) -> Control:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("1a1410")
-	style.set_content_margin_all(8)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiTheme.inset())
+	var outer := HBoxContainer.new()
+	outer.add_theme_constant_override("separation", 12)
+	panel.add_child(outer)
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(56, 56)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if slot < skills.size():
+		icon.texture = Art.skill(skills[slot]["id"])
+	else:
+		icon.modulate = Color(0.3, 0.3, 0.3)
+	outer.add_child(icon)
 	var lines := VBoxContainer.new()
-	panel.add_child(lines)
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.add_child(lines)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	lines.add_child(row)
@@ -172,7 +184,7 @@ func _skill_row(slot: int, skills: Array, unlocked: Array, current: CharacterBui
 			changed())
 		if k < entry["supports"].size():
 			var sid: String = entry["supports"][k]
-			hover(sp, func(): return TextFormat.support(sid, data))
+			hover(sp, func(): return [TextFormat.support_card(sid, data)])
 		sup_row.add_child(sp)
 	var s := current.get_skill(entry["id"])
 	if s != null:

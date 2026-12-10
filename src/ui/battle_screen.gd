@@ -55,6 +55,13 @@ var summary_text := RichTextLabel.new()
 var vignette := TextureRect.new()
 var hurt_vignette := TextureRect.new()
 var toast := Label.new()
+var power_labels := {}
+var power_shown := {}
+var life_ghost := ProgressBar.new()
+var kills_spark := Sparkline.new()
+var xp_spark := Sparkline.new()
+var spark_timer := 0.0
+var shown_stats := {}
 
 # Feedback state for the current run.
 var announced := {}
@@ -66,6 +73,11 @@ var run_build_numbers := {}
 func _ready() -> void:
 	data = GameData.get_shared()
 	profile = Profile.load_or_create(data)
+	Sfx.set_volume(float(profile.d.get("volume", 0.7)))
+	# Every button in the game clicks.
+	get_tree().node_added.connect(func(n):
+		if n is BaseButton and not n is ItemTile:
+			n.pressed.connect(func(): Sfx.play("click")))
 	RenderingServer.set_default_clear_color(Color("17120f"))
 	world = BattleWorld.new()
 	world.judge_item = _judge_item
@@ -93,6 +105,10 @@ func start_run() -> void:
 	sim.loot_enabled = true
 	sim.owned_supports = profile.d["owned_supports"]
 	world.setup(sim)
+	kills_spark.clear()
+	xp_spark.clear()
+	shown_stats.clear()
+	_refresh_power_target()
 	announced.clear()
 	judge_cache.clear()
 	live_levels = 0
@@ -160,6 +176,10 @@ func _on_run_finished() -> void:
 	if summary["unlocked"] != "":
 		extra.append("Unlocked %s" % data.zones[summary["unlocked"]]["name"])
 	if r["cleared"]:
+		Sfx.play("clear")
+	elif r["died"]:
+		Sfx.play("death")
+	if r["cleared"]:
 		_show_banner("ZONE CLEARED in %s   %d kills" % [_clock(r["time"]), r["kills"]], Color("9be07a"), "   ".join(extra))
 	elif r["died"]:
 		_show_banner("SLAIN by %s   (final hit %d)" % [r["killer"], roundi(r["killing_blow"])], Color("ff5544"), "   ".join(extra))
@@ -198,6 +218,7 @@ func _clock(seconds: float) -> String:
 
 
 func _on_build_changed() -> void:
+	_refresh_power_target()
 	pending_changes = true
 	pending_box.show()
 	_update_level()
@@ -234,11 +255,18 @@ func _toggle(key: String) -> void:
 # --- UI ---------------------------------------------------------------------
 
 func _build_ui() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	var canvas_layer := CanvasLayer.new()
+	add_child(canvas_layer)
+	# Everything in the interface hangs under one control that carries the theme.
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.theme = UiTheme.get_theme()
+	canvas_layer.add_child(layer)
 
 	zone_title.position = Vector2(20, 14)
 	zone_title.add_theme_font_size_override("font_size", 20)
+	zone_title.add_theme_font_override("font", UiTheme.font("title"))
 	zone_title.add_theme_color_override("font_color", Color("e8d9b0"))
 	zone_title.add_theme_constant_override("outline_size", 6)
 	zone_title.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -274,7 +302,8 @@ func _build_ui() -> void:
 	toast.offset_right = -PANEL_WIDTH
 	toast.anchor_top = 0.3
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	toast.add_theme_font_size_override("font_size", 40)
+	toast.add_theme_font_size_override("font_size", 46)
+	toast.add_theme_font_override("font", UiTheme.font("title"))
 	toast.add_theme_color_override("font_color", Color("ffd84a"))
 	toast.add_theme_constant_override("outline_size", 10)
 	toast.add_theme_color_override("font_outline_color", Color("2a1500"))
@@ -294,7 +323,8 @@ func _build_ui() -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(l)
 		y += 38
-	banner.add_theme_font_size_override("font_size", 26)
+	banner.add_theme_font_size_override("font_size", 28)
+	banner.add_theme_font_override("font", UiTheme.font("title"))
 	banner2.add_theme_font_size_override("font_size", 17)
 	banner2.add_theme_color_override("font_color", Color("e8d9b0"))
 
@@ -303,12 +333,9 @@ func _build_ui() -> void:
 	panel.anchor_right = 1.0
 	panel.anchor_bottom = 1.0
 	panel.offset_left = -PANEL_WIDTH
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("100c0a")
-	style.border_color = Color("4a3a2c")
-	style.border_width_left = 2
+	var style := UiTheme.panel()
 	style.content_margin_left = 14
-	style.content_margin_right = 14
+	style.content_margin_right = 12
 	style.content_margin_top = 12
 	style.content_margin_bottom = 12
 	panel.add_theme_stylebox_override("panel", style)
@@ -322,14 +349,14 @@ func _build_ui() -> void:
 	col.add_theme_constant_override("separation", 6)
 	scroll.add_child(col)
 
-	var title := Label.new()
-	title.text = "IDLE ARPG"
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color("c8463c"))
+	var title := UiTheme.title("IDLE ARPG", 26, UiTheme.BLOOD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 
+	level_label.add_theme_font_override("font", UiTheme.font("title"))
 	level_label.add_theme_font_size_override("font_size", 17)
-	level_label.add_theme_color_override("font_color", Color("e8d9b0"))
+	level_label.add_theme_color_override("font_color", UiTheme.GOLD)
+	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(level_label)
 	col.add_child(_bar(xp_bar, xp_text, Color("8a6a2a"), 16))
 
@@ -358,7 +385,29 @@ func _build_ui() -> void:
 	pending_box.hide()
 	col.add_child(pending_box)
 
-	col.add_child(HSeparator.new())
+	# The character's sheet numbers, counting up when the build changes.
+	var power := HBoxContainer.new()
+	power.alignment = BoxContainer.ALIGNMENT_CENTER
+	power.add_theme_constant_override("separation", 18)
+	for key in ["DPS", "Life", "Armour"]:
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", -4)
+		var num := Label.new()
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num.add_theme_font_override("font", UiTheme.font("title"))
+		num.add_theme_font_size_override("font_size", 19)
+		box.add_child(num)
+		var cap := Label.new()
+		cap.text = "sheet " + key if key == "DPS" else key
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cap.add_theme_font_size_override("font_size", 12)
+		cap.add_theme_color_override("font_color", UiTheme.MUTED)
+		box.add_child(cap)
+		power.add_child(box)
+		power_labels[key] = num
+	col.add_child(power)
+
+	col.add_child(UiTheme.divider("The Hunt"))
 	zone_picker.item_selected.connect(func(i):
 		profile.set_zone(zone_ids[i])
 		start_run())
@@ -395,8 +444,8 @@ func _build_ui() -> void:
 		speed_buttons.append(b)
 	col.add_child(speeds)
 
-	col.add_child(HSeparator.new())
-	col.add_child(_bar(life_bar, life_text, Color("b02a2a"), 22))
+	col.add_child(UiTheme.divider("Vitals"))
+	col.add_child(_bar(life_bar, life_text, Color("b02a2a"), 22, life_ghost))
 	col.add_child(_bar(mana_bar, mana_text, Color("2c55b8"), 22))
 	flask_label.add_theme_color_override("font_color", Color("d8a0a0"))
 	col.add_child(flask_label)
@@ -414,19 +463,50 @@ func _build_ui() -> void:
 		grid.add_child(v)
 		stat_labels[key] = v
 	col.add_child(grid)
+	for spec in [["Kills / min", kills_spark, Color("e06050")], ["XP / hour", xp_spark, Color("d8b26a")]]:
+		var row := HBoxContainer.new()
+		var l := Label.new()
+		l.text = spec[0]
+		l.custom_minimum_size.x = 96
+		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_color_override("font_color", UiTheme.MUTED)
+		row.add_child(l)
+		var sp: Sparkline = spec[1]
+		sp.color = spec[2]
+		sp.custom_minimum_size = Vector2(0, 22)
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(sp)
+		col.add_child(row)
 	loot_label.add_theme_color_override("font_color", Color("f0d050"))
 	col.add_child(loot_label)
 
-	col.add_child(HSeparator.new())
-	col.add_child(_small_title("Damage by skill"))
+	col.add_child(UiTheme.divider("Damage by skill"))
 	col.add_child(skill_box)
-	col.add_child(HSeparator.new())
-	col.add_child(_small_title("Recent runs"))
+	col.add_child(UiTheme.divider("Recent runs"))
 	history_label.bbcode_enabled = true
 	history_label.fit_content = true
 	col.add_child(history_label)
 
 	col.add_child(HSeparator.new())
+	var vol_row := HBoxContainer.new()
+	var vol_label := Label.new()
+	vol_label.text = "Sound"
+	vol_label.custom_minimum_size.x = 52
+	vol_row.add_child(vol_label)
+	var vol := HSlider.new()
+	vol.min_value = 0.0
+	vol.max_value = 1.0
+	vol.step = 0.05
+	vol.value = float(profile.d.get("volume", 0.7))
+	vol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vol.value_changed.connect(func(v):
+		Sfx.set_volume(v)
+		profile.d["volume"] = v
+		profile.save()
+		Sfx.play("click"))
+	vol_row.add_child(vol)
+	col.add_child(vol_row)
 	var bottom := HBoxContainer.new()
 	var tester := Button.new()
 	tester.text = "Build tester"
@@ -441,6 +521,7 @@ func _build_ui() -> void:
 		history.clear()
 		_update_history()
 		start_run())
+	confirm.theme = UiTheme.get_theme()
 	layer.add_child(confirm)
 	fresh.pressed.connect(func(): confirm.popup_centered())
 	bottom.add_child(fresh)
@@ -480,15 +561,33 @@ func _row(text: String, control: Control) -> HBoxContainer:
 	return box
 
 
-func _bar(bar: ProgressBar, text: Label, color: Color, height: int) -> Control:
+func _bar(bar: ProgressBar, text: Label, color: Color, height: int, ghost: ProgressBar = null) -> Control:
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(0, height)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("140e0b")
+	bg.border_color = Color("5a4630")
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(2)
+	if ghost != null:
+		# A pale bar that lags behind, showing how much was just lost.
+		ghost.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ghost.show_percentage = false
+		var gf := StyleBoxFlat.new()
+		gf.bg_color = Color(1.0, 0.85, 0.7, 0.55)
+		gf.set_corner_radius_all(2)
+		ghost.add_theme_stylebox_override("fill", gf)
+		ghost.add_theme_stylebox_override("background", bg)
+		holder.add_child(ghost)
+		bg = StyleBoxFlat.new()
+		bg.bg_color = Color(0, 0, 0, 0)
 	bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bar.show_percentage = false
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = color
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("241c18")
+	fill.border_color = color.lightened(0.35)
+	fill.border_width_top = 1
+	fill.set_corner_radius_all(2)
 	bar.add_theme_stylebox_override("fill", fill)
 	bar.add_theme_stylebox_override("background", bg)
 	holder.add_child(bar)
@@ -574,9 +673,20 @@ func _update_panel() -> void:
 	var minutes := maxf(sim.time, CombatSim.DT) / 60.0
 	stat_labels["Time"].text = _clock(sim.time)
 	stat_labels["Kills"].text = "%d / %d" % [sim.kills, sim.enemies.size()]
-	stat_labels["DPS"].text = "%.1f" % (sim.damage_dealt / maxf(sim.time, CombatSim.DT))
-	stat_labels["XP / hour"].text = "%d" % roundi(sim.xp / minutes * 60.0)
-	stat_labels["Damage taken"].text = "%d" % roundi(sim.damage_taken)
+	_roll("DPS", sim.damage_dealt / maxf(sim.time, CombatSim.DT), "%.1f")
+	_roll("XP / hour", sim.xp / minutes * 60.0, "%d")
+	_roll("Damage taken", sim.damage_taken, "%d")
+	life_ghost.max_value = pl.max_life
+	if life_ghost.value < life_bar.value:
+		life_ghost.value = life_bar.value
+	else:
+		life_ghost.value = lerpf(life_ghost.value, life_bar.value, 0.04)
+	spark_timer -= get_process_delta_time() * speed
+	if spark_timer <= 0.0 and sim.time > 3.0:
+		spark_timer = 2.0
+		kills_spark.push(sim.kills / minutes)
+		xp_spark.push(sim.xp / minutes * 60.0)
+	_update_power()
 	loot_label.text = "Loot this run: %d items%s" % [sim.loot.size(), (", %d gems" % sim.gems.size()) if not sim.gems.is_empty() else ""]
 	for row in skill_box.get_children():
 		var info: Dictionary = sim.by_skill.get(String(row.name), {})
@@ -634,12 +744,17 @@ func _live_feedback() -> void:
 	for ev in sim.events:
 		if ev["type"] == "loot":
 			if ev["rarity"] == "gem":
+				Sfx.play("loot_gem")
 				_feed("[color=#3fd0a0]◆ Support gem: %s[/color]" % ev["name"])
 			else:
 				var j := _judge_item(ev["item"])
 				var color: String = TextFormat.RARITY_COLORS.get(ev["rarity"], "#ffffff")
 				var slot: String = TextFormat.SLOT_NAMES.get(ev["item"]["slot"], "")
 				var tail := ""
+				if j["upgrade"]:
+					Sfx.play("upgrade")
+				else:
+					Sfx.play("loot_rare" if ev["rarity"] == "rare" else "loot_magic")
 				if j["upgrade"]:
 					tail = "  [color=#7ee07a][b]▲ UPGRADE[/b] %s[/color]" % j["text"]
 				elif profile.keeps(ev["item"], false):
@@ -653,6 +768,7 @@ func _live_feedback() -> void:
 		if e.aggro and e.is_alive() and e.rarity in ["rare", "boss"] and not announced.has(e):
 			announced[e] = true
 			if e.rarity == "boss":
+				Sfx.play("boss")
 				_feed("[color=#e0402f][b]☠ %s awakens![/b][/color]" % e.name)
 				_show_banner("%s" % e.name, Color("e0402f"), "Boss fight")
 			else:
@@ -710,6 +826,7 @@ func _level_up_feedback(new_level: int = -1) -> void:
 	if new_level < 0:
 		new_level = profile.level()
 	world.celebrate(Color("ffd84a"))
+	Sfx.play("levelup")
 	toast.text = "LEVEL %d" % new_level
 	toast.modulate.a = 1.0
 	toast.scale = Vector2.ONE
@@ -725,7 +842,7 @@ func _level_up_feedback(new_level: int = -1) -> void:
 	_feed("[color=#ffd84a][b]Level %d![/b][/color] [color=#e8d9b0]%s[/color]" % [new_level, ", ".join(unlocks)])
 
 
-func _build_summary_card(layer: CanvasLayer) -> void:
+func _build_summary_card(layer: Control) -> void:
 	summary_card.anchor_left = 0.5
 	summary_card.anchor_right = 0.5
 	summary_card.anchor_top = 0.0
@@ -733,12 +850,8 @@ func _build_summary_card(layer: CanvasLayer) -> void:
 	summary_card.offset_left = -PANEL_WIDTH / 2.0 - 230
 	summary_card.offset_right = -PANEL_WIDTH / 2.0 + 230
 	summary_card.offset_top = 140
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.045, 0.04, 0.93)
-	style.border_color = Color("6a5038")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(4)
-	style.set_content_margin_all(16)
+	var style := UiTheme.panel()
+	style.set_content_margin_all(18)
 	summary_card.add_theme_stylebox_override("panel", style)
 	summary_text.bbcode_enabled = true
 	summary_text.fit_content = true
@@ -756,11 +869,11 @@ func _build_summary_card(layer: CanvasLayer) -> void:
 func _show_summary(r: Dictionary, summary: Dictionary) -> void:
 	var lines: Array[String] = []
 	if r["cleared"]:
-		lines.append("[font_size=24][color=#9be07a]Zone cleared[/color][/font_size]")
+		lines.append("[font=res://assets/fonts/Cinzel.ttf][font_size=26][color=#9be07a]Zone Cleared[/color][/font_size][/font]")
 	elif r["died"]:
-		lines.append("[font_size=24][color=#ff5544]Slain[/color][/font_size]  [color=#9a8c78]by %s[/color]" % r["killer"])
+		lines.append("[font=res://assets/fonts/Cinzel.ttf][font_size=26][color=#ff5544]Slain[/color][/font_size][/font]  [color=#9a8c78]by %s[/color]" % r["killer"])
 	else:
-		lines.append("[font_size=24][color=#e8c547]Out of time[/color][/font_size]")
+		lines.append("[font=res://assets/fonts/Cinzel.ttf][font_size=26][color=#e8c547]Out of Time[/color][/font_size][/font]")
 	lines.append("[color=#9a8c78]%s  ·  %s  ·  %d kills  ·  +%d XP[/color]" % [data.zones[r["zone"]]["name"], _clock(r["time"]), r["kills"], roundi(r["xp"])])
 	if summary["levels"] > 0:
 		lines.append("[color=#ffd84a][b]Level up![/b] You are now level %d. Spend your passive points (P).[/color]" % profile.level())
@@ -796,3 +909,43 @@ func _show_summary(r: Dictionary, summary: Dictionary) -> void:
 	summary_card.show()
 	var tw := create_tween()
 	tw.tween_property(summary_card, "modulate:a", 1.0, 0.25)
+
+
+## Rolls a side-panel number toward its real value so it visibly counts.
+func _roll(key: String, target: float, fmt: String) -> void:
+	var shown: float = shown_stats.get(key, target)
+	shown = lerpf(shown, target, 0.15)
+	if absf(shown - target) < 0.5:
+		shown = target
+	shown_stats[key] = shown
+	stat_labels[key].text = fmt % (shown if fmt == "%.1f" else roundi(shown))
+
+
+## Sheet DPS, Life and Armour count up and flash when the build changes.
+func _update_power() -> void:
+	if build == null:
+		return
+	var target := _power_target
+	for key in power_labels:
+		var lab: Label = power_labels[key]
+		var goal: float = target.get(key, 0.0)
+		var shown: float = power_shown.get(key, goal)
+		var next := lerpf(shown, goal, 0.08)
+		if absf(next - goal) < 0.05:
+			next = goal
+		power_shown[key] = next
+		lab.text = ("%.1f" % next) if key == "DPS" else str(roundi(next))
+		var col := UiTheme.TEXT
+		if absf(next - goal) > 0.05:
+			col = UiTheme.GOOD if goal > next else UiTheme.BAD
+		lab.add_theme_color_override("font_color", col)
+
+
+var _power_target := {}
+
+
+func _refresh_power_target() -> void:
+	var nums := TextFormat.key_numbers(profile.build())
+	_power_target = {"DPS": nums["DPS"], "Life": nums["Life"], "Armour": nums["Armour"]}
+	if power_shown.is_empty():
+		power_shown = _power_target.duplicate()

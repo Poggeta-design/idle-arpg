@@ -363,3 +363,23 @@ func test_drop_rates_are_low() -> void:
 		sim.loot_enabled = true
 		total += sim.run()["loot"].size()
 	check(total / 10.0 <= 6.0, "a starter run drops a handful of items, not dozens (%.1f per run)" % (total / 10.0))
+
+
+# --- Interface ---------------------------------------------------------------
+
+func test_ui_assets_load() -> void:
+	check(UiTheme.get_theme() != null, "the interface theme builds")
+	check(UiTheme.font("title") != ThemeDB.fallback_font, "the title font loads")
+	for name in ["click", "equip", "discard", "loot_magic", "loot_rare", "loot_gem", "upgrade", "levelup", "passive", "refund", "boss", "clear", "death"]:
+		check(ResourceLoader.exists("res://assets/sfx/%s.wav" % name), "sound %s exists" % name)
+	for id in GameData.get_shared().monsters:
+		check(Art.monster(id) != null, "monster %s has a sprite" % id)
+	for z in GameData.get_shared().zones:
+		check(not Art.floors(z).is_empty(), "zone %s has floor tiles" % z)
+
+
+func test_item_card_shows_ranges() -> void:
+	var data := GameData.get_shared()
+	var card := TextFormat.item_card({"slot": "helmet", "name": "Test", "rarity": "rare", "item_level": 10, "affixes": [{"id": "life_1", "value": 15}]}, data, "Equipped")
+	check(card["body"].contains("10-19") and card["body"].contains("T3"), "item cards show roll range and tier: %s" % card["body"])
+	check(card["tag"] == "Equipped" and card["kind"] == "rare", "item cards carry the tag and rarity")

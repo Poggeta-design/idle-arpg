@@ -16,6 +16,15 @@ static func tex(path: String) -> Texture2D:
 	return t
 
 
+## Any resource (sounds and the like), cached.
+static func tex_any(path: String) -> Resource:
+	if _cache.has(path):
+		return _cache[path]
+	var r: Resource = load(path) if ResourceLoader.exists(path) else null
+	_cache[path] = r
+	return r
+
+
 static func monster(monster_id: String) -> Texture2D:
 	return tex("res://assets/art/monsters/%s.png" % monster_id)
 

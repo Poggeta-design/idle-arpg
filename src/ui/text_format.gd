@@ -134,6 +134,70 @@ static func item(item_dict: Dictionary, data: GameData) -> String:
 	return "\n".join(lines)
 
 
+## The tier of an affix roll: 1 is the best tier of its group.
+static func affix_tier(affix_id: String, data: GameData) -> int:
+	var row: Dictionary = data.affixes[affix_id]
+	var better := 0
+	for other_id in data.affixes:
+		var other: Dictionary = data.affixes[other_id]
+		if other["group"] == row["group"] and int(other["level"]) > int(row["level"]):
+			better += 1
+	return better + 1
+
+
+## An item as a tooltip card: rarity header, slot and level, then each
+## affix with its roll range and tier.
+static func item_card(item_dict: Dictionary, data: GameData, tag := "") -> Dictionary:
+	var rarity: String = item_dict.get("rarity", "normal")
+	var lines: Array[String] = []
+	var prefixes: Array[String] = []
+	var suffixes: Array[String] = []
+	for a in item_dict.get("affixes", []):
+		if not data.affixes.has(a["id"]):
+			continue
+		var row: Dictionary = data.affixes[a["id"]]
+		var text := modifier(data.affix_modifier(a["id"], float(a["value"]), ""))
+		var line := "[color=#9fb6ff]%s[/color]  [color=#5e5548][font_size=13]%s-%s  T%d[/font_size][/color]" % [text, _num(float(row["min"])), _num(float(row["max"])), affix_tier(a["id"], data)]
+		if row["affix"] == "prefix":
+			prefixes.append(line)
+		else:
+			suffixes.append(line)
+	lines.append_array(prefixes)
+	lines.append_array(suffixes)
+	if lines.is_empty():
+		lines.append("[color=#6a5e50]No modifiers[/color]")
+	var base: String = item_dict.get("base", "")
+	var sub := "%s  ·  item level %d" % [SLOT_NAMES.get(item_dict.get("slot", ""), "?"), int(item_dict.get("item_level", 1))]
+	if base != "" and base != item_dict.get("name", ""):
+		sub = base + "  ·  " + sub
+	return {
+		"title": item_dict.get("name", "?"),
+		"color": Color(RARITY_COLORS.get(rarity, "#ffffff")),
+		"kind": rarity,
+		"subtitle": sub,
+		"body": "\n".join(lines),
+		"tag": tag,
+	}
+
+
+static func passive_card(node_id: String, data: GameData) -> Dictionary:
+	var node: Dictionary = data.passives[node_id]
+	var colors := {"small": "#e8dcc0", "notable": "#f0d050", "keystone": "#ff7a50", "start": "#9a8c78"}
+	var lines: Array[String] = []
+	for md in node.get("modifiers", []):
+		lines.append("[color=#9fb6ff]%s[/color]" % modifier(Modifier.from_dict(md)))
+	if node.has("description"):
+		lines.append("[i][color=#c8b8a0]%s[/color][/i]" % node["description"])
+	var kind: String = node["type"]
+	return {
+		"title": node["name"],
+		"color": Color(colors.get(kind, "#ffffff")),
+		"kind": "passive" if kind == "small" or kind == "start" else kind,
+		"subtitle": "" if kind == "small" else kind.capitalize(),
+		"body": "\n".join(lines),
+	}
+
+
 static func passive(node_id: String, data: GameData) -> String:
 	var node: Dictionary = data.passives[node_id]
 	var colors := {"small": "#d8cfc0", "notable": "#f0d050", "keystone": "#e06040", "start": "#9a8c78"}
@@ -143,6 +207,21 @@ static func passive(node_id: String, data: GameData) -> String:
 	for md in node.get("modifiers", []):
 		lines.append("[color=#8fb0ff]%s[/color]" % modifier(Modifier.from_dict(md)))
 	return "\n".join(lines)
+
+
+static func support_card(sup_id: String, data: GameData) -> Dictionary:
+	var sup: Dictionary = data.supports[sup_id]
+	var req: Array = sup.get("requires", [])
+	var lines: Array[String] = []
+	for md in sup.get("modifiers", []):
+		lines.append("[color=#9fb6ff]%s[/color]" % modifier(Modifier.from_dict(md)))
+	return {
+		"title": sup["name"],
+		"color": Color(RARITY_COLORS["gem"]),
+		"kind": "gem",
+		"subtitle": "Support gem  ·  %s skills  ·  cost x%.2f" % ["any" if req.is_empty() else " or ".join(req), float(sup.get("mana_multiplier", 100)) / 100.0],
+		"body": "\n".join(lines),
+	}
 
 
 static func support(sup_id: String, data: GameData) -> String:

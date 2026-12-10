@@ -83,6 +83,30 @@ SKILLS = {
 }
 
 
+# Passive tree icons: themes for notables, and one per keystone.
+ICONS = {
+    "fire": "gui/spells/fire/conjure_flame_new.png",
+    "cold": "gui/spells/ice/freeze_new.png",
+    "lightning": "gui/spells/air/lightning_bolt_new.png",
+    "life": "gui/spells/necromancy/regeneration_new.png",
+    "leech": "gui/spells/necromancy/vampiric_draining_new.png",
+    "mana": "gui/spells/enchantment/infusion.png",
+    "defense": "gui/spells/stonemail.png",
+    "crit": "gui/spells/enchantment/song_of_slaying.png",
+    "speed": "gui/spells/enchantment/haste_new.png",
+    "physical": "gui/spells/transmutation/blade_hands_new.png",
+    "area": "gui/spells/conjuration/fulminant_prism.png",
+    "start": "gui/spells/necromancy/animate_skeleton.png",
+    "a_key": "gui/spells/enchantment/spectral_weapon.png",
+    "b_key": "gui/spells/necromancy/sublimation_of_blood.png",
+    "c_key": "gui/spells/necromancy/agony.png",
+    "w0_key": "gui/spells/necromancy/corpse_rot_new.png",
+    "w1_key": "gui/spells/fire/fire_storm_new.png",
+    "w2_key": "gui/spells/abjuration.png",
+    "w2_xkey": "gui/spells/necromancy/death_channel_new.png",
+}
+
+
 def copy(rel, dst):
     src = os.path.join(SRC, rel)
     if not os.path.exists(src):
@@ -116,6 +140,8 @@ for name, rel in DECOR.items():
     copy(rel, os.path.join(DST, "decor", name + ".png"))
 for name, rel in ITEMS.items():
     copy(rel, os.path.join(DST, "items", name + ".png"))
+for name, rel in ICONS.items():
+    copy(rel, os.path.join(DST, "icons", name + ".png"))
 for name, rel in SKILLS.items():
     copy(rel, os.path.join(DST, "skills", name + ".png"))
 

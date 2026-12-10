@@ -15,6 +15,7 @@ func setup(p_profile: Profile, p_tip: HoverTip, title: String, right_margin: int
 	var head := HBoxContainer.new()
 	body.add_child(head)
 	points_label.add_theme_font_size_override("font_size", 18)
+	points_label.add_theme_font_override("font", UiTheme.font("title"))
 	points_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(points_label)
 	search_box.placeholder_text = "Search (e.g. leech, fire, block)"
@@ -41,10 +42,13 @@ func setup(p_profile: Profile, p_tip: HoverTip, title: String, right_margin: int
 	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	canvas.clip_contents = true
 	split.add_child(canvas)
+	var well := PanelContainer.new()
+	well.add_theme_stylebox_override("panel", UiTheme.inset())
+	well.custom_minimum_size.x = 260
+	split.add_child(well)
 	var side := ScrollContainer.new()
-	side.custom_minimum_size.x = 250
 	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	split.add_child(side)
+	well.add_child(side)
 	totals.bbcode_enabled = true
 	totals.fit_content = true
 	totals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -77,21 +81,20 @@ func _totals_text() -> String:
 				order.append(key)
 			else:
 				sums[key] = Modifier.create(m.stat, m.kind, sums[key].value + m.value, m.tags)
-	var lines: Array[String] = ["[color=#e8d9b0]Your tree gives[/color]"]
+	var lines: Array[String] = ["[font_size=18][color=#d8b26a]Your tree gives[/color][/font_size]"]
 	if order.is_empty() and keystones.is_empty():
 		lines.append("[color=#9a8c78]Nothing yet. Take glowing green nodes next to the centre.[/color]")
 	for k in keystones:
-		lines.append("[color=#e07a5a]%s[/color]" % k)
+		lines.append("[color=#ff8a60]◆ %s[/color]" % k)
 	for key in order:
 		lines.append("[color=#8fb0ff]%s[/color]" % TextFormat.modifier(sums[key]))
 	return "\n".join(lines)
 
 
-func node_tooltip(node_id: String) -> String:
-	var text := TextFormat.passive(node_id, data)
+func node_tooltip(node_id: String) -> Array:
+	var card := TextFormat.passive_card(node_id, data)
+	var text := ""
 	var node: Dictionary = data.passives[node_id]
-	if node.has("description"):
-		text += "\n[i]%s[/i]" % node["description"]
 	var allocated: bool = profile.d["passives"].has(node_id)
 	var current := profile.build()
 	if allocated:
@@ -106,4 +109,5 @@ func node_tooltip(node_id: String) -> String:
 		text += "\n\n[color=#c8a46a]Taking it would change:[/color]\n" + TextFormat.compare(current, profile.build_with({"passives": with}))
 		if not profile.can_allocate(node_id):
 			text += "\n[color=#9a8c78]%s[/color]" % ("No points left. Level up to earn more." if profile.passive_points_free() <= 0 else "Not connected to your path yet.")
-	return text
+	card["body"] += text
+	return [card]

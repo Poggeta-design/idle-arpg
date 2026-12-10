@@ -15,6 +15,7 @@ var next_seed := 1
 func _ready() -> void:
 	data = GameData.get_shared()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = UiTheme.get_theme()
 	var bg := ColorRect.new()
 	bg.color = Color("17120f")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
