@@ -60,6 +60,11 @@ func _ready() -> void:
 	run_button.pressed.connect(_on_run)
 	bar.add_child(run_button)
 
+	var back := Button.new()
+	back.text = "Back to the battle"
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	bar.add_child(back)
+
 	output.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["Consolas", "Menlo", "DejaVu Sans Mono", "monospace"])

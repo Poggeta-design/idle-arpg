@@ -310,20 +310,38 @@ func _use_skill(skill: SkillInstance, target: Fighter) -> void:
 	if hit["crit"]:
 		crits += 1
 	hits += 1
-	events.append({"type": "skill", "skill": skill.id, "from": player.pos, "targets": struck.map(func(e): return e.pos), "crit": hit["crit"]})
+	var event := {
+		"type": "skill",
+		"skill": skill.id,
+		"delivery": skill.delivery(),
+		"damage_type": skill.main_damage_type(),
+		"radius": skill.radius(),
+		"from": player.pos,
+		"primaries": [],
+		"hits": [],
+		"crit": hit["crit"],
+	}
+	if skill.delivery() != "nova":
+		event["primaries"] = [target.pos]
+		for e in struck:
+			if e != target and e.pos.distance_to(player.pos) <= skill.skill_range() and event["primaries"].size() < skill.projectile_count():
+				event["primaries"].append(e.pos)
 	for e in struck:
 		var dealt := e.take_damage(hit["by_type"])
 		damage_dealt += dealt
 		by_skill[skill.id]["damage"] += dealt
 		e.aggro = true
+		e.hit_flash = 0.15
+		event["hits"].append({"fighter": e, "pos": e.pos, "amount": dealt})
 		if not e.is_alive():
 			_on_kill(e)
+	events.push_front(event)
 
 
 func _on_kill(e: Fighter) -> void:
 	kills += 1
 	xp += e.xp
-	events.append({"type": "kill", "pos": e.pos, "rarity": e.rarity})
+	events.append({"type": "kill", "fighter": e, "pos": e.pos, "rarity": e.rarity})
 	kills_since_charge += 1
 	if kills_since_charge >= KILLS_PER_FLASK_CHARGE:
 		kills_since_charge = 0
@@ -348,7 +366,8 @@ func _monster_tick(m: Fighter) -> void:
 	var amount := m.damage * rng.randf_range(0.8, 1.2)
 	var taken := player.take_damage({m.damage_type: amount})
 	damage_taken += taken
-	events.append({"type": "monster_hit", "from": m.pos, "amount": taken})
+	player.hit_flash = 0.15
+	events.append({"type": "monster_hit", "from": m.pos, "to": player.pos, "amount": taken, "damage_type": m.damage_type, "ranged": m.attack_range > 2.5})
 	if not player.is_alive():
 		killer = "%s (%s)" % [m.name, m.rarity]
 		killing_blow = taken

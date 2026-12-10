@@ -42,6 +42,12 @@ func delivery() -> String:
 	return String(def.get("delivery", "melee"))
 
 
+## The skill's own damage type, used to colour its effects.
+func main_damage_type() -> String:
+	var dmg: Dictionary = def.get("damage", {})
+	return String(dmg.keys()[0]) if not dmg.is_empty() else "physical"
+
+
 func mana_cost() -> float:
 	return float(def.get("mana_cost", 0)) * mana_multiplier
 

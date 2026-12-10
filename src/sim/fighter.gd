@@ -19,6 +19,8 @@ var resists := {"fire": 0.0, "cold": 0.0, "lightning": 0.0, "chaos": 0.0}
 var move_speed := 3.0
 var action_timer := 0.0
 var aggro := false
+## Seconds of white flash left after being hit (visual only).
+var hit_flash := 0.0
 
 # Monster attack
 var damage := 0.0
