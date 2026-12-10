@@ -349,7 +349,7 @@ func _build_ui() -> void:
 	col.add_theme_constant_override("separation", 6)
 	scroll.add_child(col)
 
-	var title := UiTheme.title("IDLE ARPG", 26, UiTheme.BLOOD)
+	var title := UiTheme.title("IDLE ARPG", 22, Color("c9b48a"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 
@@ -358,7 +358,7 @@ func _build_ui() -> void:
 	level_label.add_theme_color_override("font_color", UiTheme.GOLD)
 	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(level_label)
-	col.add_child(_bar(xp_bar, xp_text, Color("8a6a2a"), 16))
+	col.add_child(_bar(xp_bar, xp_text, Color("7a5f30"), 14))
 
 	var buttons := HBoxContainer.new()
 	for spec in [["Gear (I)", "inventory"], ["Passives (P)", "tree"], ["Skills (K)", "skills"]]:
@@ -445,8 +445,8 @@ func _build_ui() -> void:
 	col.add_child(speeds)
 
 	col.add_child(UiTheme.divider("Vitals"))
-	col.add_child(_bar(life_bar, life_text, Color("b02a2a"), 22, life_ghost))
-	col.add_child(_bar(mana_bar, mana_text, Color("2c55b8"), 22))
+	col.add_child(_bar(life_bar, life_text, Color("8e2622"), 20, life_ghost))
+	col.add_child(_bar(mana_bar, mana_text, Color("2a4a8c"), 20))
 	flask_label.add_theme_color_override("font_color", Color("d8a0a0"))
 	col.add_child(flask_label)
 
@@ -565,17 +565,17 @@ func _bar(bar: ProgressBar, text: Label, color: Color, height: int, ghost: Progr
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(0, height)
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("140e0b")
-	bg.border_color = Color("5a4630")
+	bg.bg_color = Color(0, 0, 0, 0.45)
+	bg.border_color = Color(1, 1, 1, 0.10)
 	bg.set_border_width_all(1)
-	bg.set_corner_radius_all(2)
+	bg.set_corner_radius_all(UiTheme.radius())
 	if ghost != null:
 		# A pale bar that lags behind, showing how much was just lost.
 		ghost.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ghost.show_percentage = false
 		var gf := StyleBoxFlat.new()
-		gf.bg_color = Color(1.0, 0.85, 0.7, 0.55)
-		gf.set_corner_radius_all(2)
+		gf.bg_color = Color(0.85, 0.75, 0.62, 0.35)
+		gf.set_corner_radius_all(UiTheme.radius())
 		ghost.add_theme_stylebox_override("fill", gf)
 		ghost.add_theme_stylebox_override("background", bg)
 		holder.add_child(ghost)
@@ -585,9 +585,9 @@ func _bar(bar: ProgressBar, text: Label, color: Color, height: int, ghost: Progr
 	bar.show_percentage = false
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = color
-	fill.border_color = color.lightened(0.35)
+	fill.border_color = color.lightened(0.18)
 	fill.border_width_top = 1
-	fill.set_corner_radius_all(2)
+	fill.set_corner_radius_all(UiTheme.radius())
 	bar.add_theme_stylebox_override("fill", fill)
 	bar.add_theme_stylebox_override("background", bg)
 	holder.add_child(bar)

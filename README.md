@@ -20,7 +20,6 @@ The design doc lives in the project's Claude Doc.
 | `src/sim/` | Builds, skills, items, and the combat simulation. No graphics code. |
 | `src/ui/` | Screens: the battle view, gear, passive tree, skills, and the build tester. |
 | `assets/art/` | Pixel-art sprites (CC0, see Credits). |
-| `assets/ui/` | Panel, button and slot textures, drawn by `tools/make_ui_art.py`. |
 | `assets/sfx/` | Sound effects, synthesized by `tools/make_sounds.py`. |
 | `assets/fonts/` | Cinzel (titles) and Alegreya Sans (text), both SIL Open Font License. |
 | `tests/` | Automated checks. |

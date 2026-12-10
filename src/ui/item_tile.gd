@@ -17,10 +17,10 @@ func _init(p_size := 60.0) -> void:
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_theme_stylebox_override("normal", UiTheme.tex_box("res://assets/ui/slot.png", 6, 9))
-	add_theme_stylebox_override("hover", UiTheme.tex_box("res://assets/ui/slot_hover.png", 6, 9))
-	add_theme_stylebox_override("pressed", UiTheme.tex_box("res://assets/ui/slot_hover.png", 6, 9))
-	add_theme_stylebox_override("disabled", UiTheme.tex_box("res://assets/ui/slot.png", 6, 9))
+	add_theme_stylebox_override("normal", UiTheme.box("slot"))
+	add_theme_stylebox_override("hover", UiTheme.box("slot_hover"))
+	add_theme_stylebox_override("pressed", UiTheme.box("slot_hover"))
+	add_theme_stylebox_override("disabled", UiTheme.box("slot"))
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 
@@ -48,8 +48,13 @@ func _draw() -> void:
 		return
 	var col := Color(TextFormat.RARITY_COLORS.get(item.get("rarity", "normal"), "#ffffff"))
 	# Rarity glow behind the edges.
-	draw_rect(r.grow(-3), Color(col, 0.10))
-	draw_rect(r.grow(-3), Color(col, 0.75), false, 1.5)
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(col, 0.10)
+	frame.border_color = Color(col, 0.75)
+	frame.set_border_width_all(2 if UiTheme.radius() > 2 else 1)
+	frame.set_corner_radius_all(UiTheme.radius())
+	frame.anti_aliasing = true
+	draw_style_box(frame, r.grow(-3))
 	if upgrade:
 		var g := UiTheme.GOOD
 		var pts := PackedVector2Array([Vector2(size.x - 14, 4), Vector2(size.x - 4, 16), Vector2(size.x - 24, 16)])

@@ -39,7 +39,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
-	for i in 420:
+	for i in 160:
 		stars.append({"p": Vector2(rng.randf_range(-40, 40), rng.randf_range(-40, 40)), "s": rng.randf_range(0.5, 1.8), "ph": rng.randf() * TAU, "depth": rng.randf_range(0.2, 0.6)})
 
 
@@ -76,15 +76,15 @@ func _draw() -> void:
 	var start := prof.start_node()
 	var glow := Art.glow()
 	# Night sky: deep colour, nebula clouds by region, and drifting stars.
-	draw_rect(Rect2(Vector2.ZERO, size), Color("07060a"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("0a0908"))
 	for neb in [[Vector2(0, -9), Color(0.5, 0.25, 0.1)], [Vector2(-9, 5), Color(0.45, 0.12, 0.12)], [Vector2(9, 5), Color(0.15, 0.2, 0.45)], [Vector2(0, 9), Color(0.35, 0.3, 0.1)]]:
 		var c := _tree_to_screen([neb[0].x, neb[0].y])
 		var r := 900.0 * zoom
-		draw_texture_rect(glow, Rect2(c - Vector2(r, r) / 2.0, Vector2(r, r)), false, Color(neb[1], 0.22))
+		draw_texture_rect(glow, Rect2(c - Vector2(r, r) / 2.0, Vector2(r, r)), false, Color(neb[1], 0.10))
 	for st in stars:
 		var p: Vector2 = size / 2.0 + pan * st["depth"] + st["p"] * UNIT * zoom * 0.9
 		if Rect2(Vector2.ZERO, size).has_point(p):
-			var tw := 0.45 + 0.4 * sin(clock * 1.3 + st["ph"])
+			var tw := 0.22 + 0.18 * sin(clock * 1.3 + st["ph"])
 			draw_circle(p, st["s"], Color(0.85, 0.82, 0.95, tw))
 
 	# Links: faint threads, golden glowing paths once taken, green where you can go next.

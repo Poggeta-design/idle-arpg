@@ -28,6 +28,8 @@ const RARITY_OUTLINE := {
 	"rare": Color("e8c547"),
 	"boss": Color("e0402f"),
 }
+## How much of the floor tiles' pattern shows through (1 = full detail).
+const FLOOR_DETAIL := 0.42
 const RARITY_SCALE := {"normal": 1.0, "magic": 1.12, "rare": 1.32, "boss": 2.0}
 const RARITY_RADIUS := {"normal": 0.35, "magic": 0.42, "rare": 0.52, "boss": 0.95}
 const DROP_LIFE := 12.0
@@ -330,7 +332,12 @@ func _draw_ground() -> void:
 				ground.draw_rect(Rect2(gx * PX, gy * PX, PX, PX), Color("2a221c") * light)
 				continue
 			var t: Texture2D = tiles[rng.randi() % tiles.size()]
-			ground.draw_texture_rect(t, Rect2(gx * PX, gy * PX, PX, PX), false, Color(light, light * 0.95, light * 0.92))
+			# Lay the tile at low opacity over its own average tone, so the
+			# floor reads as calm texture instead of busy pattern.
+			var r := Rect2(gx * PX, gy * PX, PX, PX)
+			var base := bright * light
+			ground.draw_rect(r, Color(base, base * 0.93, base * 0.88))
+			ground.draw_texture_rect(t, r, false, Color(light, light * 0.95, light * 0.92, FLOOR_DETAIL))
 	for d in decals:
 		if d["tex"] != null:
 			ground.draw_texture(d["tex"], d["pos"] - Vector2(16, 16), Color(0.7, 0.7, 0.7, d["alpha"]))

@@ -58,7 +58,7 @@ func _card(c: Dictionary) -> Control:
 		col.add_child(tag)
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", UiTheme.tooltip_box())
+	panel.add_theme_stylebox_override("panel", UiTheme.tooltip_box(c.get("color", Color(0, 0, 0, 0)) if c.get("title", "") != "" else Color(0, 0, 0, 0)))
 	col.add_child(panel)
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 0)
@@ -69,6 +69,9 @@ func _card(c: Dictionary) -> Control:
 		hs.bg_color = HEADER_BG.get(c.get("kind", "normal"), HEADER_BG["normal"])
 		hs.border_color = Color(c.get("color", UiTheme.GOLD), 0.6)
 		hs.border_width_bottom = 1
+		hs.corner_radius_top_left = UiTheme.radius() + 1
+		hs.corner_radius_top_right = UiTheme.radius() + 1
+		hs.anti_aliasing = true
 		hs.content_margin_left = 14
 		hs.content_margin_right = 14
 		hs.content_margin_top = 6
