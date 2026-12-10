@@ -1,0 +1,73 @@
+name: Build Windows game
+
+# Every push to main runs the tests, exports IdleARPG.exe and publishes it
+# to the "latest" release. The game checks that release and updates itself.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Download Godot and the Windows export template
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p ~/godot
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          curl -sSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -oq /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          curl -sSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest"
+          unzip -oqj /tmp/templates.tpz templates/windows_release_x86_64.exe templates/version.txt -d "$dest"
+          rm /tmp/templates.tpz
+
+      - name: Stamp the build number
+        run: echo "{\"build\": ${{ github.run_number }}}" > build_info.json
+
+      - name: Import and test
+        run: |
+          ~/godot/godot --headless --import --path . || true
+          ~/godot/godot --headless --path . --script res://tests/run_tests.gd
+
+      - name: Export IdleARPG.exe
+        run: |
+          mkdir -p export
+          ~/godot/godot --headless --path . --export-release "Windows Desktop" export/IdleARPG.exe
+          test $(stat -c %s export/IdleARPG.exe) -gt 50000000
+          cp build_info.json export/version.json
+
+      - name: Publish to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest build" --notes "Built automatically from main."
+          gh release upload latest export/IdleARPG.exe --clobber
+          gh release upload latest export/version.json --clobber
+          gh release edit latest --notes "Build ${{ github.run_number }} from ${{ github.sha }}"

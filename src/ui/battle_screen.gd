@@ -44,6 +44,8 @@ var flask_label := Label.new()
 var tree_button := Button.new()
 var pending_box := HBoxContainer.new()
 var loot_label := Label.new()
+var updater := Updater.new()
+var update_label := Label.new()
 
 
 func _ready() -> void:
@@ -59,6 +61,8 @@ func _ready() -> void:
 	camera.position_smoothing_speed = 6.0
 	add_child(camera)
 	_build_ui()
+	updater.status_changed.connect(func(t): update_label.text = t)
+	add_child(updater)
 	start_run()
 
 
@@ -138,6 +142,9 @@ func _on_run_finished() -> void:
 	for w in windows.values():
 		if w.visible:
 			w.refresh()
+	if updater.state == "ready":
+		_show_banner("Installing update, the game restarts in a moment...", Color("9be07a"), "Your character is saved.")
+		get_tree().create_timer(2.0).timeout.connect(func(): updater.apply_and_restart())
 
 
 func _show_banner(text: String, color: Color, sub: String) -> void:
@@ -349,6 +356,10 @@ func _build_ui() -> void:
 	fresh.pressed.connect(func(): confirm.popup_centered())
 	bottom.add_child(fresh)
 	col.add_child(bottom)
+	update_label.text = "Game build %d" % Updater.read_local_build()
+	update_label.add_theme_color_override("font_color", Color("6a5e50"))
+	update_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	col.add_child(update_label)
 
 	# Windows open over the battle area.
 	for spec in [["inventory", InventoryWindow.new(), "Gear and inventory"], ["tree", TreeWindow.new(), "Passive tree"], ["skills", SkillsWindow.new(), "Skills, supports and behavior"]]:
