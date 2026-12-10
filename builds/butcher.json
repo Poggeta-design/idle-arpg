@@ -2,7 +2,7 @@
 	"name": "Butcher",
 	"class": "revenant",
 	"level": 12,
-	"passives": ["a1", "a2", "a_notable", "a3", "a4", "a_key", "c3", "c4", "b1"],
+	"passives": ["a1", "a2", "a_notable", "a3", "a4", "a_key", "a_c1_0", "a_c1_1", "b1"],
 	"skills": [
 		{"id": "cleave", "supports": ["brutal_force", "swift_assault", "added_fire"]},
 		{"id": "strike", "supports": ["brutal_force", "swift_assault"]}

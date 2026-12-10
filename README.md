@@ -54,3 +54,14 @@ godot --headless --script res://tests/run_tests.gd
 godot --headless --script res://tools/simulate.gd -- --zone bone_orchard --runs 5
 godot --headless --script res://tools/simulate.gd -- --csv > results.csv
 ```
+
+## Playing
+
+- Your character is saved automatically after every run and every change. On Windows the save is at `%APPDATA%\Godot\app_userdata\Idle ARPG\profile.json`.
+- **I** opens gear and inventory, **P** the passive tree, **K** skills, supports and behavior rules. **Esc** closes a window. The fight keeps going while windows are open, and changes apply from the next run (or press "Restart now").
+- Clearing a zone unlocks the next one. With "Push to the next zone" on, the character moves forward after a clear and steps back after two deaths in a row.
+
+## Balance tools
+
+- `godot --headless --script res://tools/progression_check.gd -- --runs 60` plays a fresh character with automatic choices and prints one line per run.
+- `python tools/gen_tree.py` rebuilds `data/passives.json` from the tables in that script.

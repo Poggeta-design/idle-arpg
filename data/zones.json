@@ -1,36 +1,177 @@
 {
-	"_notes": "level scales monster life, damage and XP. magic_chance and rare_chance are per monster. pack_spacing is the distance between packs along the path.",
+	"_notes": "Zones unlock in order: clearing one unlocks the next. level scales monster life, damage and XP. magic_chance and rare_chance are per monster. pack_spacing is the distance between packs.",
 	"ashen_road": {
 		"name": "The Ashen Road",
+		"order": 1,
 		"level": 1,
 		"packs": 8,
-		"pack_size": [3, 5],
+		"pack_size": [
+			3,
+			5
+		],
 		"pack_spacing": 14,
-		"monsters": ["grave_rat", "ghoul"],
-		"magic_chance": 0.10,
+		"monsters": [
+			"grave_rat",
+			"ghoul"
+		],
+		"magic_chance": 0.1,
 		"rare_chance": 0.03,
 		"boss": "gravekeeper"
 	},
+	"rat_warrens": {
+		"name": "The Rat Warrens",
+		"order": 2,
+		"level": 3,
+		"packs": 9,
+		"pack_size": [
+			4,
+			6
+		],
+		"pack_spacing": 14,
+		"monsters": [
+			"grave_rat",
+			"carrion_crow",
+			"ghoul"
+		],
+		"magic_chance": 0.11,
+		"rare_chance": 0.035,
+		"boss": ""
+	},
 	"drowned_chapel": {
 		"name": "The Drowned Chapel",
+		"order": 3,
 		"level": 5,
 		"packs": 10,
-		"pack_size": [3, 6],
+		"pack_size": [
+			3,
+			6
+		],
 		"pack_spacing": 14,
-		"monsters": ["ghoul", "drowned_one", "ash_cultist"],
+		"monsters": [
+			"ghoul",
+			"drowned_one",
+			"ash_cultist"
+		],
 		"magic_chance": 0.12,
 		"rare_chance": 0.04,
+		"boss": "gravekeeper"
+	},
+	"gallows_hill": {
+		"name": "Gallows Hill",
+		"order": 4,
+		"level": 8,
+		"packs": 10,
+		"pack_size": [
+			4,
+			6
+		],
+		"pack_spacing": 14,
+		"monsters": [
+			"bone_archer",
+			"ghoul",
+			"carrion_crow"
+		],
+		"magic_chance": 0.13,
+		"rare_chance": 0.045,
 		"boss": ""
 	},
 	"bone_orchard": {
 		"name": "The Bone Orchard",
+		"order": 5,
 		"level": 10,
 		"packs": 12,
-		"pack_size": [4, 7],
+		"pack_size": [
+			4,
+			7
+		],
 		"pack_spacing": 14,
-		"monsters": ["bone_archer", "ghoul", "ash_cultist", "drowned_one"],
-		"magic_chance": 0.15,
+		"monsters": [
+			"bone_archer",
+			"ghoul",
+			"ash_cultist",
+			"drowned_one"
+		],
+		"magic_chance": 0.14,
 		"rare_chance": 0.05,
 		"boss": "hollow_bishop"
+	},
+	"cinder_crypt": {
+		"name": "The Cinder Crypt",
+		"order": 6,
+		"level": 14,
+		"packs": 11,
+		"pack_size": [
+			4,
+			7
+		],
+		"pack_spacing": 14,
+		"monsters": [
+			"ash_cultist",
+			"bone_archer",
+			"drowned_one"
+		],
+		"magic_chance": 0.15,
+		"rare_chance": 0.055,
+		"boss": ""
+	},
+	"weeping_marsh": {
+		"name": "The Weeping Marsh",
+		"order": 7,
+		"level": 18,
+		"packs": 11,
+		"pack_size": [
+			5,
+			8
+		],
+		"pack_spacing": 14,
+		"monsters": [
+			"drowned_one",
+			"ghoul",
+			"carrion_crow"
+		],
+		"magic_chance": 0.16,
+		"rare_chance": 0.06,
+		"boss": "marsh_hag"
+	},
+	"cathedral_of_ash": {
+		"name": "Cathedral of Ash",
+		"order": 8,
+		"level": 23,
+		"packs": 12,
+		"pack_size": [
+			5,
+			8
+		],
+		"pack_spacing": 14,
+		"monsters": [
+			"ash_cultist",
+			"bone_archer",
+			"ghoul",
+			"drowned_one"
+		],
+		"magic_chance": 0.17,
+		"rare_chance": 0.065,
+		"boss": "hollow_bishop"
+	},
+	"the_ossuary": {
+		"name": "The Ossuary",
+		"order": 9,
+		"level": 30,
+		"packs": 12,
+		"pack_size": [
+			5,
+			9
+		],
+		"pack_spacing": 14,
+		"monsters": [
+			"bone_archer",
+			"ghoul",
+			"ash_cultist",
+			"drowned_one",
+			"carrion_crow"
+		],
+		"magic_chance": 0.18,
+		"rare_chance": 0.07,
+		"boss": "bone_king"
 	}
 }

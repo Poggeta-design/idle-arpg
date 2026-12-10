@@ -2,7 +2,7 @@
 	"name": "Stormcaller",
 	"class": "revenant",
 	"level": 12,
-	"passives": ["c1", "c2", "c_notable", "c3", "c4", "a3", "a4", "b1"],
+	"passives": ["c1", "c2", "c_notable", "c3", "c4", "c_c7_0", "c_c7_1", "b1"],
 	"skills": [
 		{"id": "spark", "supports": ["critical_edge", "multiple_projectiles"]},
 		{"id": "frost_nova", "supports": ["concentrated_effect"]}

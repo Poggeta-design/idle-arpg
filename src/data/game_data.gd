@@ -14,6 +14,7 @@ var supports: Dictionary = {}
 var passives: Dictionary = {}
 var zones: Dictionary = {}
 var rarities: Dictionary = {}
+var loot: Dictionary = {}
 var monsters: Dictionary = {}
 var affixes: Dictionary = {}
 var errors: Array[String] = []
@@ -37,6 +38,7 @@ func load_all(dir: String = DATA_DIR) -> void:
 	passives = _load_json(dir + "passives.json")
 	zones = _load_json(dir + "zones.json")
 	rarities = _load_json(dir + "rarities.json")
+	loot = _load_json(dir + "loot.json")
 	monsters = _rows_by_id(_load_csv(dir + "monsters.csv"))
 	affixes = _rows_by_id(_load_csv(dir + "affixes.csv"))
 	_check_references()
@@ -109,6 +111,13 @@ func _check_references() -> void:
 		var start: String = classes[class_id].get("start_node", "")
 		if not passives.has(start):
 			errors.append("class %s has unknown start node %s" % [class_id, start])
+
+
+## Zone ids sorted by their unlock order.
+func zone_order() -> Array:
+	var ids := zones.keys()
+	ids.sort_custom(func(a, b): return int(zones[a].get("order", 0)) < int(zones[b].get("order", 0)))
+	return ids
 
 
 ## Affix rows turned into a modifier, with a rolled or chosen value.

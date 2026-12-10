@@ -35,6 +35,7 @@ static func from_dict(d: Dictionary, data: GameData = null) -> CharacterBuild:
 	b.rules = d.get("rules", [])
 	b.target_priority = String(d.get("target_priority", "nearest"))
 	b.stats = StatBlock.new()
+	b.stats.set_base("level", b.level)
 
 	if not data.classes.has(b.class_id):
 		b.errors.append("unknown class %s" % b.class_id)

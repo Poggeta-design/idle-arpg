@@ -100,6 +100,8 @@ func _context(damage_type: String) -> Array:
 func _scaled(damage_type: String, base_roll: float) -> float:
 	var ctx := _context(damage_type)
 	var effectiveness := float(def.get("damage_effectiveness", 100)) / 100.0
+	# Skills grow 5% stronger per character level, like gem levels.
+	effectiveness *= 1.0 + 0.05 * maxf(0.0, stats.get_base("level") - 1.0)
 	var raw := (base_roll + stats.sum_flat("added_" + damage_type, ctx)) * effectiveness
 	if raw <= 0.0:
 		return 0.0

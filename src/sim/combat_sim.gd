@@ -43,6 +43,12 @@ var by_skill := {}
 var killer := ""
 var killing_blow := 0.0
 var finished := false
+## Items and support gems that dropped this run.
+var loot_enabled := false
+var owned_supports: Array = []
+var loot: Array = []
+var gems: Array = []
+var loot_rng := RandomNumberGenerator.new()
 
 
 func _init(p_build: CharacterBuild, p_zone_id: String, p_seed: int = 1, p_data: GameData = null) -> void:
@@ -52,6 +58,7 @@ func _init(p_build: CharacterBuild, p_zone_id: String, p_seed: int = 1, p_data: 
 	zone = data.zones[zone_id]
 	seed_value = p_seed
 	rng.seed = p_seed
+	loot_rng.seed = p_seed * 31 + 7
 	_spawn_player()
 	_spawn_zone()
 
@@ -104,18 +111,18 @@ func _make_monster(monster_id: String, rarity: String, level: int, at: Vector2) 
 	m.name = String(row["name"])
 	m.rarity = rarity
 	m.pos = at
-	m.max_life = float(row["life"]) * pow(1.13, level - 1) * float(mult["life"])
+	m.max_life = float(row["life"]) * pow(1.075, level - 1) * float(mult["life"])
 	m.life = m.max_life
-	m.damage = float(row["damage"]) * pow(1.09, level - 1) * float(mult["damage"])
+	m.damage = float(row["damage"]) * pow(1.055, level - 1) * float(mult["damage"])
 	m.damage_type = String(row["damage_type"])
 	m.attack_time = float(row["attack_time"])
 	m.attack_range = float(row["range"])
 	m.move_speed = float(row["move_speed"])
-	m.armour = float(row["armour"]) * pow(1.1, level - 1)
+	m.armour = float(row["armour"]) * pow(1.06, level - 1)
 	m.resists["fire"] = float(row["fire_res"])
 	m.resists["cold"] = float(row["cold_res"])
 	m.resists["lightning"] = float(row["lightning_res"])
-	m.xp = float(row["xp"]) * pow(1.1, level - 1) * float(mult["xp"])
+	m.xp = float(row["xp"]) * pow(1.12, level - 1) * float(mult["xp"])
 	m.action_timer = rng.randf_range(0.0, m.attack_time)
 	if rarity == "rare":
 		var mods: Dictionary = data.rarities["rare_mods"]
@@ -342,10 +349,34 @@ func _on_kill(e: Fighter) -> void:
 	kills += 1
 	xp += e.xp
 	events.append({"type": "kill", "fighter": e, "pos": e.pos, "rarity": e.rarity})
+	if loot_enabled:
+		_roll_loot(e)
 	kills_since_charge += 1
 	if kills_since_charge >= KILLS_PER_FLASK_CHARGE:
 		kills_since_charge = 0
 		flask_charges = mini(FLASK_MAX_CHARGES, flask_charges + 1)
+
+
+## Drops use their own random generator so turning loot on doesn't change the fight.
+func _roll_loot(e: Fighter) -> void:
+	var cfg: Dictionary = data.loot
+	if loot_rng.randf() < float(cfg["drop_chance"][e.rarity]):
+		for i in int(cfg["drops_per_kill"][e.rarity]):
+			var weights: Dictionary = cfg["item_rarity"][e.rarity]
+			var rarity := "rare" if loot_rng.randf() * (weights["magic"] + weights["rare"]) >= weights["magic"] else "magic"
+			var slots: Array = cfg["slots"]
+			var item := ItemGenerator.roll(data, loot_rng, slots[loot_rng.randi() % slots.size()], int(zone["level"]), rarity)
+			loot.append(item)
+			events.append({"type": "loot", "pos": e.pos + Vector2(loot_rng.randf_range(-0.6, 0.6), loot_rng.randf_range(-0.6, 0.6)), "rarity": rarity, "name": item["name"]})
+	if loot_rng.randf() < float(cfg["support_chance"][e.rarity]):
+		var missing: Array = []
+		for sup in data.supports:
+			if not owned_supports.has(sup) and not gems.has(sup):
+				missing.append(sup)
+		if not missing.is_empty():
+			var sup_id: String = missing[loot_rng.randi() % missing.size()]
+			gems.append(sup_id)
+			events.append({"type": "loot", "pos": e.pos, "rarity": "gem", "name": data.supports[sup_id]["name"]})
 
 
 # --- Monster behavior -------------------------------------------------------
@@ -405,4 +436,6 @@ func result() -> Dictionary:
 		"flasks_used": flasks_used,
 		"crit_rate": float(crits) / maxf(1.0, hits),
 		"by_skill": skill_rows,
+		"loot": loot,
+		"gems": gems,
 	}

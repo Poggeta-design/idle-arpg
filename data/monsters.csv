@@ -6,3 +6,6 @@ ash_cultist,Ash Cultist,35,7,fire,1.8,6.0,2.8,0,40,0,0,10
 drowned_one,Drowned One,60,8,cold,1.6,1.5,2.2,30,0,40,0,12
 gravekeeper,The Gravekeeper,60,10,physical,1.5,1.8,3.0,40,10,10,10,60
 hollow_bishop,The Hollow Bishop,55,12,fire,1.7,6.5,2.6,20,50,20,20,90
+carrion_crow,Carrion Crow,14,4,physical,0.8,1.2,6.0,0,0,0,0,4
+marsh_hag,The Marsh Hag,65,13,cold,1.6,6.0,2.6,10,20,60,20,140
+bone_king,The Bone King,80,16,physical,1.4,2.0,3.2,80,30,30,30,220

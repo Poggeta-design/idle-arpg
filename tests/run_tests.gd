@@ -175,3 +175,68 @@ func test_level_1_dies_in_hard_zone() -> void:
 	var b := CharacterBuild.from_dict({"name": "Fresh", "class": "revenant", "level": 1, "skills": [{"id": "strike"}], "rules": [{"if": "always", "do": "skill", "skill": "strike"}]})
 	var r := CombatSim.new(b, "bone_orchard", 1).run()
 	check(r["died"] and r["killer"] != "", "an underpowered character dies and the killer is recorded")
+
+
+# --- Save game --------------------------------------------------------------
+
+func _fresh_profile() -> Profile:
+	var p := Profile.load_or_create(GameData.get_shared(), "user://test_profile_does_not_exist.json")
+	p.d = p.new_character()
+	return p
+
+
+func test_new_character_is_valid() -> void:
+	var p := _fresh_profile()
+	check(p.build().is_valid(), "a new character's build is valid: %s" % ", ".join(p.build().errors))
+	check(p.passive_points_free() == 0, "level 1 has no passive points")
+
+
+func test_leveling_gives_points() -> void:
+	var p := _fresh_profile()
+	var gained := p.add_xp(Profile.xp_to_next(1) + Profile.xp_to_next(2))
+	check(gained == 2 and p.level() == 3, "XP raises the level")
+	check(p.passive_points_free() == 2, "each level gives a passive point")
+	check(p.allocate("a1"), "can take a node next to the start")
+	check(not p.allocate("a_key"), "can't take a node that isn't connected")
+	check(p.allocate("a2"), "can take the next node along")
+	check(not p.can_refund("a1"), "can't refund a node others depend on")
+	check(p.refund("a2") and p.refund("a1"), "can refund from the end of the path")
+
+
+func test_run_rewards_and_unlocks() -> void:
+	var p := _fresh_profile()
+	p.d["level"] = 15
+	var data := GameData.get_shared()
+	var sim := CombatSim.new(CharacterBuild.load_file("res://builds/butcher.json"), "ashen_road", 5, data)
+	sim.loot_enabled = true
+	var r := sim.run()
+	check(r["cleared"], "Butcher clears the first zone")
+	check(not r["loot"].is_empty(), "the boss drops items")
+	var s := p.apply_run(r)
+	check(p.inventory().size() == r["loot"].size(), "loot goes to the inventory")
+	check(p.d["unlocked_zones"].has(data.zone_order()[1]), "clearing a zone unlocks the next")
+	check(s["moved_to"] == data.zone_order()[1], "push forward moves to the next zone")
+	var item: Dictionary = p.inventory()[0]
+	p.equip(int(item["uid"]))
+	check(p.d["equipped"][item["slot"]]["uid"] == item["uid"], "equipping moves the item to its slot")
+	check(p.build().is_valid(), "the build stays valid with dropped gear")
+
+
+func test_loot_does_not_change_the_fight() -> void:
+	var data := GameData.get_shared()
+	var b := CharacterBuild.load_file("res://builds/butcher.json")
+	var plain := CombatSim.new(b, "ashen_road", 9, data).run()
+	var with_loot := CombatSim.new(b, "ashen_road", 9, data)
+	with_loot.loot_enabled = true
+	var r := with_loot.run()
+	check(plain["time"] == r["time"] and plain["kills"] == r["kills"], "loot rolls don't change the fight's outcome")
+
+
+func test_skill_and_rule_editing() -> void:
+	var p := _fresh_profile()
+	p.d["level"] = 10
+	p.d["owned_supports"] = ["brutal_force"]
+	p.set_skills([{"id": "cleave", "supports": ["brutal_force"]}, {"id": "fireball", "supports": []}])
+	check(p.build().is_valid(), "chosen skills and supports make a valid build: %s" % ", ".join(p.build().errors))
+	check(not p.d["rules"].any(func(r): return r.get("skill", "") == "strike"), "rules for removed skills are dropped")
+	check(p.d["rules"].any(func(r): return r.get("do", "") == "skill"), "there is always at least one skill rule")

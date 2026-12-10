@@ -36,6 +36,7 @@ var alpha := 1.0
 var effects: Array = []
 var floaters: Array = []
 var corpses: Array = []
+var drops: Array = []
 var decor: Array = []
 var font: Font
 
@@ -50,6 +51,7 @@ func setup(p_sim: CombatSim) -> void:
 	effects.clear()
 	floaters.clear()
 	corpses.clear()
+	drops.clear()
 	snapshot()
 	_make_decor()
 	queue_redraw()
@@ -104,6 +106,8 @@ func on_events(events: Array) -> void:
 				else:
 					effects.append({"kind": "claw", "pos": ev["to"] * PX, "dir": (ev["to"] - ev["from"]).normalized(), "color": Color("c23b2b"), "t": 0.0, "dur": 0.2})
 				_floater(ev["to"] * PX + Vector2(0, -24), "-%d" % roundi(ev["amount"]), Color("ff5544"), false)
+			"loot":
+				drops.append({"pos": ev["pos"] * PX, "rarity": ev["rarity"], "name": ev["name"], "t": 0.0})
 			"flask":
 				effects.append({"kind": "ring", "pos": sim.player.pos * PX, "color": Color("d04050"), "t": 0.0, "dur": 0.6, "radius": 40.0})
 
@@ -142,6 +146,9 @@ func advance(delta: float) -> void:
 			i -= 1
 	for c in corpses:
 		c["t"] += delta
+	for dr in drops:
+		dr["t"] += delta
+	drops = drops.filter(func(dr): return dr["t"] < 6.0)
 	sim.player.hit_flash = maxf(0.0, sim.player.hit_flash - delta)
 	for e in sim.enemies:
 		e.hit_flash = maxf(0.0, e.hit_flash - delta)
@@ -161,6 +168,8 @@ func _draw() -> void:
 		_draw_decor(d)
 	for c in corpses:
 		_draw_corpse(c)
+	for dr in drops:
+		_draw_drop(dr)
 	for e in sim.enemies:
 		if e.is_alive():
 			_draw_monster(e)
@@ -206,6 +215,18 @@ func _draw_corpse(c: Dictionary) -> void:
 	col.a = fade
 	draw_circle(c["pos"] + Vector2(3, 4), c["radius"] * 0.9, Color(0.35, 0.05, 0.05, 0.5 * fade))
 	draw_circle(c["pos"], c["radius"] * 0.75, col)
+
+
+func _draw_drop(dr: Dictionary) -> void:
+	var col := Color(TextFormat.RARITY_COLORS.get(dr["rarity"], "#ffffff"))
+	var fade := clampf((6.0 - dr["t"]) / 1.5, 0.0, 1.0)
+	var p: Vector2 = dr["pos"]
+	if dr["rarity"] in ["rare", "gem"]:
+		draw_rect(Rect2(p + Vector2(-3, -70), Vector2(6, 70)), Color(col, 0.35 * fade))
+	draw_rect(Rect2(p + Vector2(-5, -5), Vector2(10, 10)), Color(col, fade))
+	var label: String = dr["name"]
+	draw_string_outline(font, p + Vector2(0, -12), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 12, 4, Color(0, 0, 0, fade))
+	draw_string(font, p + Vector2(0, -12), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 12, Color(col, fade))
 
 
 func _draw_monster(e: Fighter) -> void:
