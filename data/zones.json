@@ -1,0 +1,36 @@
+{
+	"_notes": "level scales monster life, damage and XP. magic_chance and rare_chance are per monster. pack_spacing is the distance between packs along the path.",
+	"ashen_road": {
+		"name": "The Ashen Road",
+		"level": 1,
+		"packs": 8,
+		"pack_size": [3, 5],
+		"pack_spacing": 14,
+		"monsters": ["grave_rat", "ghoul"],
+		"magic_chance": 0.10,
+		"rare_chance": 0.03,
+		"boss": "gravekeeper"
+	},
+	"drowned_chapel": {
+		"name": "The Drowned Chapel",
+		"level": 5,
+		"packs": 10,
+		"pack_size": [3, 6],
+		"pack_spacing": 14,
+		"monsters": ["ghoul", "drowned_one", "ash_cultist"],
+		"magic_chance": 0.12,
+		"rare_chance": 0.04,
+		"boss": ""
+	},
+	"bone_orchard": {
+		"name": "The Bone Orchard",
+		"level": 10,
+		"packs": 12,
+		"pack_size": [4, 7],
+		"pack_spacing": 14,
+		"monsters": ["bone_archer", "ghoul", "ash_cultist", "drowned_one"],
+		"magic_chance": 0.15,
+		"rare_chance": 0.05,
+		"boss": "hollow_bishop"
+	}
+}

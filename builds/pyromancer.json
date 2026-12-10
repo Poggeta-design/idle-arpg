@@ -1,0 +1,22 @@
+{
+	"name": "Pyromancer",
+	"class": "revenant",
+	"level": 12,
+	"passives": ["b1", "b2", "b3", "b_notable", "b4", "a1", "a2", "c1", "c2"],
+	"skills": [
+		{"id": "fireball", "supports": ["greater_area", "added_fire", "multiple_projectiles"]}
+	],
+	"target_priority": "nearest",
+	"rules": [
+		{"if": "life_below", "value": 45, "do": "flask"},
+		{"if": "always", "do": "skill", "skill": "fireball"}
+	],
+	"items": [
+		{"slot": "weapon", "name": "Ashwood Wand", "affixes": [{"id": "spell_1", "value": 26}, {"id": "fire_dmg_1", "value": 16}, {"id": "cast_speed_1", "value": 8}]},
+		{"slot": "body", "name": "Gravecloth Robe", "affixes": [{"id": "life_1", "value": 18}, {"id": "life_regen_1", "value": 3}, {"id": "cold_res_1", "value": 15}]},
+		{"slot": "helmet", "name": "Hood of Cinders", "affixes": [{"id": "life_1", "value": 15}, {"id": "fire_res_1", "value": 18}]},
+		{"slot": "gloves", "name": "Bonewrap Gloves", "affixes": [{"id": "life_1", "value": 12}, {"id": "fire_any_1", "value": 3}]},
+		{"slot": "boots", "name": "Mire Boots", "affixes": [{"id": "life_1", "value": 14}, {"id": "move_speed_1", "value": 12}, {"id": "lightning_res_1", "value": 15}]},
+		{"slot": "amulet", "name": "Ember Amulet", "affixes": [{"id": "fire_dmg_1", "value": 15}, {"id": "life_regen_1", "value": 2}, {"id": "cast_speed_1", "value": 6}]}
+	]
+}

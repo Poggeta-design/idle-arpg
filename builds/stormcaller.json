@@ -1,0 +1,24 @@
+{
+	"name": "Stormcaller",
+	"class": "revenant",
+	"level": 12,
+	"passives": ["c1", "c2", "c_notable", "c3", "c4", "a3", "a4", "b1"],
+	"skills": [
+		{"id": "spark", "supports": ["critical_edge", "multiple_projectiles"]},
+		{"id": "frost_nova", "supports": ["concentrated_effect"]}
+	],
+	"target_priority": "nearest",
+	"rules": [
+		{"if": "life_below", "value": 40, "do": "flask"},
+		{"if": "enemies_within", "count": 3, "radius": 2.5, "do": "skill", "skill": "frost_nova"},
+		{"if": "always", "do": "skill", "skill": "spark"}
+	],
+	"items": [
+		{"slot": "weapon", "name": "Storm-Split Staff", "affixes": [{"id": "spell_1", "value": 24}, {"id": "lightning_dmg_1", "value": 15}, {"id": "crit_1", "value": 22}]},
+		{"slot": "body", "name": "Gravecloth Robe", "affixes": [{"id": "life_1", "value": 18}, {"id": "fire_res_1", "value": 15}]},
+		{"slot": "helmet", "name": "Rusted Helm", "affixes": [{"id": "life_1", "value": 15}, {"id": "mana_regen_1", "value": 2}]},
+		{"slot": "gloves", "name": "Bonewrap Gloves", "affixes": [{"id": "life_1", "value": 12}, {"id": "cold_res_1", "value": 15}]},
+		{"slot": "boots", "name": "Mire Boots", "affixes": [{"id": "life_1", "value": 14}, {"id": "move_speed_1", "value": 12}]},
+		{"slot": "amulet", "name": "Charged Amulet", "affixes": [{"id": "mana_1", "value": 20}, {"id": "crit_multi_1", "value": 15}, {"id": "cast_speed_1", "value": 7}]}
+	]
+}

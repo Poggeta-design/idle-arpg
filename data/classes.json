@@ -1,0 +1,26 @@
+{
+	"revenant": {
+		"name": "Revenant",
+		"description": "A soldier who crawled back out of a mass grave. Starts in the middle of the passive tree.",
+		"start_node": "start_revenant",
+		"base": {
+			"life": 50,
+			"mana": 40,
+			"life_regen": 2.0,
+			"mana_regen": 5.0,
+			"move_speed": 4.0,
+			"crit_multiplier": 150,
+			"armour": 10,
+			"fire_res": 0,
+			"cold_res": 0,
+			"lightning_res": 0,
+			"chaos_res": 0
+		},
+		"per_level": {
+			"life": 12,
+			"mana": 6,
+			"mana_regen": 0.5,
+			"life_regen": 0.3
+		}
+	}
+}

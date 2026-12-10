@@ -1,0 +1,73 @@
+{
+	"_notes": "damage is [min, max] per damage type. base_time is seconds per use before speed bonuses. delivery: melee hits the target, projectile hits the target plus extra projectiles, nova hits everything around the character. radius > 0 adds an area hit around each target.",
+	"strike": {
+		"name": "Strike",
+		"tags": ["Attack", "Melee", "Physical"],
+		"delivery": "melee",
+		"range": 1.6,
+		"radius": 0,
+		"projectiles": 1,
+		"damage": {"physical": [6, 10]},
+		"damage_effectiveness": 100,
+		"base_time": 0.7,
+		"mana_cost": 0,
+		"crit_chance": 5,
+		"support_slots": 2
+	},
+	"cleave": {
+		"name": "Cleave",
+		"tags": ["Attack", "Melee", "Area", "Physical"],
+		"delivery": "melee",
+		"range": 1.8,
+		"radius": 2.2,
+		"projectiles": 1,
+		"damage": {"physical": [5, 9]},
+		"damage_effectiveness": 90,
+		"base_time": 0.9,
+		"mana_cost": 5,
+		"crit_chance": 5,
+		"support_slots": 3
+	},
+	"fireball": {
+		"name": "Fireball",
+		"tags": ["Spell", "Projectile", "Area", "Fire"],
+		"delivery": "projectile",
+		"range": 9.0,
+		"radius": 1.5,
+		"projectiles": 1,
+		"damage": {"fire": [9, 15]},
+		"damage_effectiveness": 100,
+		"base_time": 0.8,
+		"mana_cost": 6,
+		"crit_chance": 6,
+		"support_slots": 3
+	},
+	"spark": {
+		"name": "Spark",
+		"tags": ["Spell", "Projectile", "Lightning"],
+		"delivery": "projectile",
+		"range": 8.0,
+		"radius": 0,
+		"projectiles": 3,
+		"damage": {"lightning": [3, 22]},
+		"damage_effectiveness": 80,
+		"base_time": 0.65,
+		"mana_cost": 5,
+		"crit_chance": 6,
+		"support_slots": 3
+	},
+	"frost_nova": {
+		"name": "Frost Nova",
+		"tags": ["Spell", "Area", "Cold", "Nova"],
+		"delivery": "nova",
+		"range": 0,
+		"radius": 3.2,
+		"projectiles": 0,
+		"damage": {"cold": [8, 12]},
+		"damage_effectiveness": 100,
+		"base_time": 0.9,
+		"mana_cost": 8,
+		"crit_chance": 5,
+		"support_slots": 3
+	}
+}

@@ -1,0 +1,25 @@
+{
+	"_notes": "type is small, notable, keystone or start. links are two-way. Allocated nodes must connect back to the class's start node. position is for drawing the tree later.",
+	"start_revenant": {"name": "Revenant's Grave", "type": "start", "position": [0, 0], "links": ["a1", "b1", "c1"], "modifiers": []},
+
+	"a1": {"name": "Thick Hide", "type": "small", "position": [-1, -1], "links": ["start_revenant", "a2"], "modifiers": [{"stat": "life", "kind": "flat", "value": 15}]},
+	"a2": {"name": "Heavy Blows", "type": "small", "position": [-2, -2], "links": ["a1", "a_notable"], "modifiers": [{"stat": "damage", "kind": "increased", "value": 12, "tags": ["Physical"]}]},
+	"a_notable": {"name": "Butcher's Rhythm", "type": "notable", "position": [-3, -3], "links": ["a2", "a3"], "modifiers": [{"stat": "damage", "kind": "increased", "value": 25, "tags": ["Melee"]}, {"stat": "speed", "kind": "increased", "value": 8, "tags": ["Attack"]}]},
+	"a3": {"name": "Iron Skin", "type": "small", "position": [-4, -3], "links": ["a_notable", "a4", "c3"], "modifiers": [{"stat": "armour", "kind": "increased", "value": 30}]},
+	"a4": {"name": "Grave Vigour", "type": "small", "position": [-5, -4], "links": ["a3", "a_key"], "modifiers": [{"stat": "life", "kind": "increased", "value": 10}]},
+	"a_key": {"name": "Measured Hand", "type": "keystone", "position": [-6, -5], "links": ["a4"], "description": "Your hits can never be critical. 25% more damage.", "modifiers": [{"stat": "flag_no_crit", "kind": "flat", "value": 1}, {"stat": "damage", "kind": "more", "value": 25}]},
+
+	"b1": {"name": "Deep Well", "type": "small", "position": [1, -1], "links": ["start_revenant", "b2"], "modifiers": [{"stat": "mana", "kind": "flat", "value": 15}]},
+	"b2": {"name": "Cinders", "type": "small", "position": [2, -2], "links": ["b1", "b3"], "modifiers": [{"stat": "damage", "kind": "increased", "value": 12, "tags": ["Fire"]}]},
+	"b3": {"name": "Quick Tongue", "type": "small", "position": [3, -2], "links": ["b2", "b_notable"], "modifiers": [{"stat": "speed", "kind": "increased", "value": 8, "tags": ["Spell"]}]},
+	"b_notable": {"name": "Pyre Heart", "type": "notable", "position": [4, -3], "links": ["b3", "b4"], "modifiers": [{"stat": "damage", "kind": "increased", "value": 25, "tags": ["Fire"]}, {"stat": "area", "kind": "increased", "value": 12}]},
+	"b4": {"name": "Wellspring", "type": "small", "position": [5, -4], "links": ["b_notable", "b_key"], "modifiers": [{"stat": "mana_regen", "kind": "flat", "value": 2}]},
+	"b_key": {"name": "Blood Pact", "type": "keystone", "position": [6, -5], "links": ["b4"], "description": "Skills cost life instead of mana. 20% more maximum life.", "modifiers": [{"stat": "flag_blood_magic", "kind": "flat", "value": 1}, {"stat": "life", "kind": "more", "value": 20}]},
+
+	"c1": {"name": "Static", "type": "small", "position": [0, 1], "links": ["start_revenant", "c2"], "modifiers": [{"stat": "damage", "kind": "increased", "value": 12, "tags": ["Lightning"]}]},
+	"c2": {"name": "Keen Eye", "type": "small", "position": [0, 2], "links": ["c1", "c_notable"], "modifiers": [{"stat": "crit_chance", "kind": "increased", "value": 25}]},
+	"c_notable": {"name": "Storm Vein", "type": "notable", "position": [0, 3], "links": ["c2", "c3"], "modifiers": [{"stat": "damage", "kind": "increased", "value": 20, "tags": ["Lightning"]}, {"stat": "projectiles", "kind": "flat", "value": 1, "tags": ["Projectile"]}]},
+	"c3": {"name": "Cruelty", "type": "small", "position": [-1, 4], "links": ["c_notable", "c4", "a3"], "modifiers": [{"stat": "crit_multiplier", "kind": "flat", "value": 20}]},
+	"c4": {"name": "Warded", "type": "small", "position": [0, 5], "links": ["c3", "c_key"], "modifiers": [{"stat": "fire_res", "kind": "flat", "value": 10}, {"stat": "cold_res", "kind": "flat", "value": 10}, {"stat": "lightning_res", "kind": "flat", "value": 10}]},
+	"c_key": {"name": "Withered Heart", "type": "keystone", "position": [0, 6], "links": ["c4"], "description": "40% more damage. 40% less maximum life.", "modifiers": [{"stat": "damage", "kind": "more", "value": 40}, {"stat": "life", "kind": "more", "value": -40}]}
+}

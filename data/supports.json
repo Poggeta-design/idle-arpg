@@ -1,0 +1,62 @@
+{
+	"_notes": "requires: the skill needs at least one of these tags (empty = any skill). mana_multiplier is a percentage of the skill's cost. Modifiers only apply to the skill the support is linked to.",
+	"added_fire": {
+		"name": "Kindled Edge",
+		"requires": [],
+		"mana_multiplier": 120,
+		"modifiers": [
+			{"stat": "added_fire", "kind": "flat", "value": 6}
+		]
+	},
+	"multiple_projectiles": {
+		"name": "Splintering",
+		"requires": ["Projectile"],
+		"mana_multiplier": 140,
+		"modifiers": [
+			{"stat": "projectiles", "kind": "flat", "value": 2},
+			{"stat": "damage", "kind": "more", "value": -25}
+		]
+	},
+	"greater_area": {
+		"name": "Widening Ruin",
+		"requires": ["Area"],
+		"mana_multiplier": 130,
+		"modifiers": [
+			{"stat": "area", "kind": "more", "value": 40}
+		]
+	},
+	"concentrated_effect": {
+		"name": "Narrow Wrath",
+		"requires": ["Area"],
+		"mana_multiplier": 140,
+		"modifiers": [
+			{"stat": "damage", "kind": "more", "value": 35},
+			{"stat": "area", "kind": "more", "value": -30}
+		]
+	},
+	"swift_assault": {
+		"name": "Frenzied Hands",
+		"requires": ["Attack"],
+		"mana_multiplier": 120,
+		"modifiers": [
+			{"stat": "speed", "kind": "more", "value": 20}
+		]
+	},
+	"brutal_force": {
+		"name": "Butchery",
+		"requires": ["Physical"],
+		"mana_multiplier": 130,
+		"modifiers": [
+			{"stat": "damage", "kind": "more", "value": 30, "tags": ["Physical"]}
+		]
+	},
+	"critical_edge": {
+		"name": "Cruel Precision",
+		"requires": [],
+		"mana_multiplier": 120,
+		"modifiers": [
+			{"stat": "crit_chance", "kind": "increased", "value": 80},
+			{"stat": "crit_multiplier", "kind": "flat", "value": 30}
+		]
+	}
+}

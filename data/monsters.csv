@@ -1,0 +1,8 @@
+id,name,life,damage,damage_type,attack_time,range,move_speed,armour,fire_res,cold_res,lightning_res,xp
+grave_rat,Grave Rat,18,3,physical,1.0,1.2,4.5,0,0,0,0,3
+ghoul,Ghoul,45,6,physical,1.4,1.4,3.0,10,0,0,0,8
+bone_archer,Bone Archer,28,5,physical,1.6,7.0,2.5,0,0,20,0,8
+ash_cultist,Ash Cultist,35,7,fire,1.8,6.0,2.8,0,40,0,0,10
+drowned_one,Drowned One,60,8,cold,1.6,1.5,2.2,30,0,40,0,12
+gravekeeper,The Gravekeeper,60,10,physical,1.5,1.8,3.0,40,10,10,10,60
+hollow_bishop,The Hollow Bishop,55,12,fire,1.7,6.5,2.6,20,50,20,20,90

@@ -1,0 +1,24 @@
+{
+	"name": "Butcher",
+	"class": "revenant",
+	"level": 12,
+	"passives": ["a1", "a2", "a_notable", "a3", "a4", "a_key", "c3", "c4", "b1"],
+	"skills": [
+		{"id": "cleave", "supports": ["brutal_force", "swift_assault", "added_fire"]},
+		{"id": "strike", "supports": ["brutal_force", "swift_assault"]}
+	],
+	"target_priority": "nearest",
+	"rules": [
+		{"if": "life_below", "value": 40, "do": "flask"},
+		{"if": "enemies_within", "count": 2, "radius": 3, "do": "skill", "skill": "cleave"},
+		{"if": "always", "do": "skill", "skill": "strike"}
+	],
+	"items": [
+		{"slot": "weapon", "name": "Gravedigger's Cleaver", "affixes": [{"id": "phys_1", "value": 28}, {"id": "fire_attack_1", "value": 5}, {"id": "attack_speed_1", "value": 8}]},
+		{"slot": "body", "name": "Gravecloth Hauberk", "affixes": [{"id": "life_1", "value": 18}, {"id": "armour_1", "value": 30}, {"id": "fire_res_1", "value": 16}]},
+		{"slot": "helmet", "name": "Rusted Helm", "affixes": [{"id": "life_1", "value": 15}, {"id": "cold_res_1", "value": 15}]},
+		{"slot": "gloves", "name": "Bonewrap Gloves", "affixes": [{"id": "life_1", "value": 12}, {"id": "attack_speed_1", "value": 6}]},
+		{"slot": "boots", "name": "Mire Boots", "affixes": [{"id": "life_1", "value": 14}, {"id": "move_speed_1", "value": 12}, {"id": "lightning_res_1", "value": 15}]},
+		{"slot": "amulet", "name": "Tarnished Amulet", "affixes": [{"id": "life_1", "value": 16}, {"id": "mana_1", "value": 20}]}
+	]
+}
