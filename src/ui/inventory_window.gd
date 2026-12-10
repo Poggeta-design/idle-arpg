@@ -33,6 +33,7 @@ func refresh() -> void:
 		if profile.d["equipped"].has(slot):
 			var item: Dictionary = profile.d["equipped"][slot]
 			b.text = item["name"]
+			b.icon = Art.item(slot)
 			b.add_theme_color_override("font_color", Color(TextFormat.RARITY_COLORS[item["rarity"]]))
 			hover(b, func(): return TextFormat.item(item, data) + "\n\n[color=#9a8c78]Click to take off[/color]")
 			b.pressed.connect(func():
@@ -52,6 +53,10 @@ func refresh() -> void:
 	lines.append("Life %d   Mana %d   Armour %d" % [nums["Life"], nums["Mana"], nums["Armour"]])
 	lines.append("Resists: [color=#ff7a2a]%d%%[/color] / [color=#7fd6ff]%d%%[/color] / [color=#fff27a]%d%%[/color]  (max 75%%)" % [nums["Fire res"], nums["Cold res"], nums["Lightning res"]])
 	lines.append("Life regen %.1f/s   Mana regen %.1f/s" % [current.stats.compute("life_regen"), current.stats.compute("mana_regen")])
+	for stat in TextFormat.MECHANIC_NAMES:
+		var v := current.stats.compute(stat)
+		if absf(v) >= 0.05:
+			lines.append("[color=#c8b8a0]%s%s[/color]" % [TextFormat._num(v), TextFormat.MECHANIC_NAMES[stat]])
 	left.add_child(rich("\n".join(lines)))
 
 	# Right: inventory grid.
@@ -63,10 +68,28 @@ func refresh() -> void:
 	var inv_title := heading("Inventory  %d / %d" % [profile.inventory().size(), int(data.loot.get("inventory_size", 60))])
 	inv_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(inv_title)
+	# Which items are upgrades right now, and the best one per slot.
+	var judged := {}
+	var best_per_slot := {}
+	for item in profile.inventory():
+		var ev := profile.evaluate_item(item, current)
+		judged[int(item["uid"])] = ev
+		if ev["upgrade"] and (not best_per_slot.has(item["slot"]) or ev["score"] > judged[int(best_per_slot[item["slot"]]["uid"])]["score"]):
+			best_per_slot[item["slot"]] = item
+	var equip_best := Button.new()
+	equip_best.text = "Equip all upgrades (%d)" % best_per_slot.size()
+	equip_best.disabled = best_per_slot.is_empty()
+	equip_best.pressed.connect(func():
+		for slot in best_per_slot:
+			profile.equip(int(best_per_slot[slot]["uid"]))
+		changed())
+	head.add_child(equip_best)
 	var junk := Button.new()
-	junk.text = "Discard all blue (magic) items"
+	junk.text = "Discard non-upgrades"
+	junk.tooltip_text = "Throws away every item that wouldn't improve your character right now."
 	junk.pressed.connect(func():
-		profile.discard_all("magic")
+		profile.d["inventory"] = profile.inventory().filter(func(it): return judged[int(it["uid"])]["upgrade"])
+		profile.save()
 		changed())
 	head.add_child(junk)
 	var hint := Label.new()
@@ -86,14 +109,31 @@ func refresh() -> void:
 		empty.text = "Nothing yet. Monsters drop gear as your character fights."
 		grid.add_child(empty)
 	var items := profile.inventory().duplicate()
-	items.sort_custom(func(a, b): return SLOTS.find(a["slot"]) < SLOTS.find(b["slot"]) or (a["slot"] == b["slot"] and a["rarity"] == "rare" and b["rarity"] != "rare"))
+	items.sort_custom(func(a, b):
+		var ua: bool = judged[int(a["uid"])]["upgrade"]
+		var ub: bool = judged[int(b["uid"])]["upgrade"]
+		if ua != ub:
+			return ua
+		if a["slot"] != b["slot"]:
+			return SLOTS.find(a["slot"]) < SLOTS.find(b["slot"])
+		return judged[int(a["uid"])]["score"] > judged[int(b["uid"])]["score"])
 	for item in items:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(190, 0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.clip_text = true
-		b.text = "%s: %s" % [TextFormat.SLOT_NAMES[item["slot"]], item["name"]]
+		var ev: Dictionary = judged[int(item["uid"])]
+		b.text = ("▲ " if ev["upgrade"] else "") + item["name"] + ("  (new)" if item.get("new", false) else "")
+		b.icon = Art.item(item["slot"])
+		b.tooltip_text = ""
+		if ev["upgrade"]:
+			var up := StyleBoxFlat.new()
+			up.bg_color = Color("1e2a18")
+			up.border_color = Color("7ee07a")
+			up.set_border_width_all(1)
+			up.set_content_margin_all(4)
+			b.add_theme_stylebox_override("normal", up)
 		b.add_theme_color_override("font_color", Color(TextFormat.RARITY_COLORS[item["rarity"]]))
 		var uid := int(item["uid"])
 		hover(b, func(): return _compare_text(item, current))

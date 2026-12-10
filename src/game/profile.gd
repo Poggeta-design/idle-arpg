@@ -50,6 +50,7 @@ func new_character() -> Dictionary:
 		"cleared_zones": [],
 		"zone": data.zone_order()[0],
 		"push_forward": true,
+		"loot_filter": "upgrades",
 		"totals": {"runs": 0, "kills": 0, "deaths": 0, "items_found": 0},
 	}
 
@@ -265,6 +266,83 @@ func discard(uid: int) -> void:
 		save()
 
 
+## Loot filter choices, in the order the UI shows them.
+const LOOT_FILTERS := {
+	"all": "Keep everything",
+	"smart": "Keep rares and upgrades",
+	"upgrades": "Keep upgrades only",
+}
+
+## Combat stats that don't show in the headline numbers but still make an
+## item better, with how many "percent of DPS" one point is worth.
+const EXTRA_STAT_WEIGHTS := {
+	"life_leech": 3.0, "life_on_kill": 0.15, "mana_on_kill": 0.3, "damage_vs_unique": 0.4,
+	"ignite_chance": 0.2, "chill_chance": 0.15, "shock_chance": 0.25, "block_chance": 1.2,
+	"damage_reduction": 1.5, "life_regen": 0.3, "mana_regen": 0.4,
+}
+
+
+## How an item compares with what's equipped in its slot. `score` is roughly
+## "percent better overall"; `upgrade` is true when it's clearly better.
+func evaluate_item(item: Dictionary, before: CharacterBuild = null) -> Dictionary:
+	if before == null:
+		before = build()
+	var eq: Dictionary = d["equipped"].duplicate()
+	eq[item["slot"]] = item
+	var after := build_with({"items": eq.values()})
+	var a := TextFormat.key_numbers(before)
+	var b := TextFormat.key_numbers(after)
+	var dps_pct: float = (b["DPS"] - a["DPS"]) / maxf(1.0, a["DPS"]) * 100.0
+	var life_pct: float = (b["Life"] - a["Life"]) / maxf(1.0, a["Life"]) * 100.0
+	var score := dps_pct + life_pct * 0.7
+	for res in ["Fire res", "Cold res", "Lightning res"]:
+		score += (b[res] - a[res]) * 0.15
+	score += (b["Armour"] - a["Armour"]) / maxf(50.0, a["Armour"]) * 100.0 * 0.1
+	score += (b["Move speed"] - a["Move speed"]) * 4.0
+	for stat in EXTRA_STAT_WEIGHTS:
+		score += (after.stats.compute(stat) - before.stats.compute(stat)) * EXTRA_STAT_WEIGHTS[stat]
+	var empty_slot: bool = not d["equipped"].has(item["slot"])
+	return {
+		"dps_pct": dps_pct,
+		"life_pct": life_pct,
+		"score": score,
+		"upgrade": empty_slot or (score >= 2.0 and dps_pct > -6.0 and life_pct > -10.0),
+	}
+
+
+func loot_filter() -> String:
+	return String(d.get("loot_filter", "upgrades"))
+
+
+func set_loot_filter(f: String) -> void:
+	if LOOT_FILTERS.has(f):
+		d["loot_filter"] = f
+		save()
+
+
+func keeps(item: Dictionary, upgrade: bool) -> bool:
+	match loot_filter():
+		"smart":
+			return upgrade or item.get("rarity", "") == "rare"
+		"upgrades":
+			return upgrade
+	return true
+
+
+func new_item_count() -> int:
+	return d["inventory"].filter(func(it): return it.get("new", false)).size()
+
+
+func upgrade_item_count() -> int:
+	return d["inventory"].filter(func(it): return it.get("new", false) and it.get("upgrade", false)).size()
+
+
+func mark_items_seen() -> void:
+	for it in d["inventory"]:
+		it.erase("new")
+	save()
+
+
 func discard_all(rarity: String) -> int:
 	var before: int = d["inventory"].size()
 	d["inventory"] = d["inventory"].filter(func(it): return it["rarity"] != rarity)
@@ -303,13 +381,25 @@ func set_zone(zone_id: String) -> void:
 
 ## Applies a finished run: XP, loot, gems, zone unlocks. Returns a summary.
 func apply_run(r: Dictionary) -> Dictionary:
-	var summary := {"levels": 0, "items": 0, "lost_items": 0, "gems": [], "unlocked": "", "moved_to": ""}
+	var summary := {"levels": 0, "items": 0, "lost_items": 0, "filtered": 0, "upgrades": 0, "found": [], "gems": [], "unlocked": "", "moved_to": ""}
+	var before := build()
 	d["totals"]["runs"] += 1
 	d["totals"]["kills"] += r["kills"]
 	if r["died"]:
 		d["totals"]["deaths"] += 1
 	summary["levels"] = add_xp(r["xp"])
 	for item in r.get("loot", []):
+		var ev := evaluate_item(item, before)
+		item["upgrade"] = ev["upgrade"]
+		var kept := keeps(item, ev["upgrade"])
+		summary["found"].append({"item": item, "eval": ev, "kept": kept})
+		d["totals"]["items_found"] += 1
+		if not kept:
+			summary["filtered"] += 1
+			continue
+		item["new"] = true
+		if ev["upgrade"]:
+			summary["upgrades"] += 1
 		if inventory_full():
 			# Make room by dropping the oldest blue item, or else the oldest item.
 			var i := -1
@@ -321,7 +411,6 @@ func apply_run(r: Dictionary) -> Dictionary:
 			summary["lost_items"] += 1
 		add_item(item)
 		summary["items"] += 1
-		d["totals"]["items_found"] += 1
 	for g in r.get("gems", []):
 		if not d["owned_supports"].has(g):
 			d["owned_supports"].append(g)

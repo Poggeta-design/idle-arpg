@@ -4,8 +4,8 @@
 		"name": "Revenant's Grave",
 		"type": "start",
 		"position": [
-			0,
-			0
+			0.0,
+			0.0
 		],
 		"links": [
 			"a1",
@@ -18,8 +18,8 @@
 		"name": "Thick Hide",
 		"type": "small",
 		"position": [
-			-1.39,
-			-0.8
+			-1.81,
+			-1.04
 		],
 		"links": [
 			"start_revenant",
@@ -38,12 +38,13 @@
 		"name": "Heavy Blows",
 		"type": "small",
 		"position": [
-			-2.77,
-			-1.6
+			-3.6,
+			-2.08
 		],
 		"links": [
 			"a1",
-			"a_notable"
+			"a_notable",
+			"a_c9_0"
 		],
 		"modifiers": [
 			{
@@ -60,8 +61,8 @@
 		"name": "Butcher's Rhythm",
 		"type": "notable",
 		"position": [
-			-4.16,
-			-2.4
+			-5.41,
+			-3.12
 		],
 		"links": [
 			"a2",
@@ -84,6 +85,11 @@
 				"tags": [
 					"Attack"
 				]
+			},
+			{
+				"stat": "life_on_kill",
+				"kind": "flat",
+				"value": 4
 			}
 		]
 	},
@@ -91,12 +97,13 @@
 		"name": "Iron Skin",
 		"type": "small",
 		"position": [
-			-5.54,
-			-3.2
+			-7.2,
+			-4.16
 		],
 		"links": [
 			"a_notable",
-			"a4"
+			"a4",
+			"a_c10_0"
 		],
 		"modifiers": [
 			{
@@ -110,8 +117,8 @@
 		"name": "Grave Vigour",
 		"type": "small",
 		"position": [
-			-6.93,
-			-4.0
+			-9.01,
+			-5.2
 		],
 		"links": [
 			"a3",
@@ -130,8 +137,8 @@
 		"name": "Measured Hand",
 		"type": "keystone",
 		"position": [
-			-8.31,
-			-4.8
+			-10.8,
+			-6.24
 		],
 		"links": [
 			"a4"
@@ -154,8 +161,8 @@
 		"name": "Deep Well",
 		"type": "small",
 		"position": [
-			1.39,
-			-0.8
+			1.81,
+			-1.04
 		],
 		"links": [
 			"start_revenant",
@@ -174,12 +181,13 @@
 		"name": "Cinders",
 		"type": "small",
 		"position": [
-			2.77,
-			-1.6
+			3.6,
+			-2.08
 		],
 		"links": [
 			"b1",
-			"b3"
+			"b3",
+			"b_c11_0"
 		],
 		"modifiers": [
 			{
@@ -196,8 +204,8 @@
 		"name": "Quick Tongue",
 		"type": "small",
 		"position": [
-			4.16,
-			-2.4
+			5.41,
+			-3.12
 		],
 		"links": [
 			"b2",
@@ -219,12 +227,13 @@
 		"name": "Pyre Heart",
 		"type": "notable",
 		"position": [
-			5.54,
-			-3.2
+			7.2,
+			-4.16
 		],
 		"links": [
 			"b3",
-			"b4"
+			"b4",
+			"b_c12_0"
 		],
 		"modifiers": [
 			{
@@ -246,8 +255,8 @@
 		"name": "Wellspring",
 		"type": "small",
 		"position": [
-			6.93,
-			-4.0
+			9.01,
+			-5.2
 		],
 		"links": [
 			"b_notable",
@@ -266,8 +275,8 @@
 		"name": "Blood Pact",
 		"type": "keystone",
 		"position": [
-			8.31,
-			-4.8
+			10.8,
+			-6.24
 		],
 		"links": [
 			"b4"
@@ -291,7 +300,7 @@
 		"type": "small",
 		"position": [
 			0.0,
-			1.6
+			2.08
 		],
 		"links": [
 			"start_revenant",
@@ -314,11 +323,12 @@
 		"type": "small",
 		"position": [
 			0.0,
-			3.2
+			4.16
 		],
 		"links": [
 			"c1",
-			"c_notable"
+			"c_notable",
+			"c_c13_0"
 		],
 		"modifiers": [
 			{
@@ -333,7 +343,7 @@
 		"type": "notable",
 		"position": [
 			0.0,
-			4.8
+			6.24
 		],
 		"links": [
 			"c2",
@@ -364,11 +374,12 @@
 		"type": "small",
 		"position": [
 			0.0,
-			6.4
+			8.32
 		],
 		"links": [
 			"c_notable",
-			"c4"
+			"c4",
+			"c_c14_0"
 		],
 		"modifiers": [
 			{
@@ -383,7 +394,7 @@
 		"type": "small",
 		"position": [
 			0.0,
-			8.0
+			10.4
 		],
 		"links": [
 			"c3",
@@ -413,7 +424,7 @@
 		"type": "keystone",
 		"position": [
 			0.0,
-			9.6
+			12.48
 		],
 		"links": [
 			"c4"
@@ -436,8 +447,8 @@
 		"name": "Bulwark I",
 		"type": "small",
 		"position": [
-			-1.65,
-			-2.02
+			-2.15,
+			-2.63
 		],
 		"links": [
 			"a1",
@@ -455,8 +466,8 @@
 		"name": "Bulwark II",
 		"type": "small",
 		"position": [
-			-1.9,
-			-3.25
+			-2.47,
+			-4.23
 		],
 		"links": [
 			"a_c0_0",
@@ -474,8 +485,8 @@
 		"name": "Unbroken",
 		"type": "notable",
 		"position": [
-			-2.16,
-			-4.47
+			-2.81,
+			-5.81
 		],
 		"links": [
 			"a_c0_1",
@@ -491,6 +502,11 @@
 				"stat": "life",
 				"kind": "increased",
 				"value": 6
+			},
+			{
+				"stat": "block_chance",
+				"kind": "flat",
+				"value": 3
 			}
 		]
 	},
@@ -498,8 +514,8 @@
 		"name": "Bulwark III",
 		"type": "small",
 		"position": [
-			-2.42,
-			-5.69
+			-3.15,
+			-7.4
 		],
 		"links": [
 			"a_c0_2",
@@ -517,8 +533,8 @@
 		"name": "Bulwark IV",
 		"type": "small",
 		"position": [
-			-2.68,
-			-6.91
+			-3.48,
+			-8.98
 		],
 		"links": [
 			"a_c0_3",
@@ -536,8 +552,8 @@
 		"name": "Bloodletting I",
 		"type": "small",
 		"position": [
-			-5.35,
-			-2.01
+			-6.96,
+			-2.61
 		],
 		"links": [
 			"a_notable",
@@ -558,8 +574,8 @@
 		"name": "Bloodletting II",
 		"type": "small",
 		"position": [
-			-6.53,
-			-1.63
+			-8.49,
+			-2.12
 		],
 		"links": [
 			"a_c1_0",
@@ -580,8 +596,8 @@
 		"name": "Red Harvest",
 		"type": "notable",
 		"position": [
-			-7.72,
-			-1.24
+			-10.04,
+			-1.61
 		],
 		"links": [
 			"a_c1_1",
@@ -603,6 +619,11 @@
 				"tags": [
 					"Attack"
 				]
+			},
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 0.6
 			}
 		]
 	},
@@ -610,8 +631,8 @@
 		"name": "Bloodletting III",
 		"type": "small",
 		"position": [
-			-8.91,
-			-0.85
+			-11.58,
+			-1.1
 		],
 		"links": [
 			"a_c1_2",
@@ -632,8 +653,8 @@
 		"name": "Bloodletting IV",
 		"type": "small",
 		"position": [
-			-10.1,
-			-0.47
+			-13.13,
+			-0.61
 		],
 		"links": [
 			"a_c1_3"
@@ -653,8 +674,8 @@
 		"name": "Whirling Steel I",
 		"type": "small",
 		"position": [
-			-8.12,
-			-3.61
+			-10.56,
+			-4.69
 		],
 		"links": [
 			"a4",
@@ -672,8 +693,8 @@
 		"name": "Whirling Steel II",
 		"type": "small",
 		"position": [
-			-9.31,
-			-3.23
+			-12.1,
+			-4.2
 		],
 		"links": [
 			"a_c2_0",
@@ -691,8 +712,8 @@
 		"name": "Reaping Arc",
 		"type": "notable",
 		"position": [
-			-10.49,
-			-2.84
+			-13.64,
+			-3.69
 		],
 		"links": [
 			"a_c2_1",
@@ -718,8 +739,8 @@
 		"name": "Whirling Steel III",
 		"type": "small",
 		"position": [
-			-11.68,
-			-2.45
+			-15.18,
+			-3.19
 		],
 		"links": [
 			"a_c2_2",
@@ -737,8 +758,8 @@
 		"name": "Whirling Steel IV",
 		"type": "small",
 		"position": [
-			-12.87,
-			-2.07
+			-16.73,
+			-2.69
 		],
 		"links": [
 			"a_c2_3",
@@ -756,8 +777,8 @@
 		"name": "Embers I",
 		"type": "small",
 		"position": [
-			1.65,
-			-2.02
+			2.15,
+			-2.63
 		],
 		"links": [
 			"b1",
@@ -778,8 +799,8 @@
 		"name": "Embers II",
 		"type": "small",
 		"position": [
-			1.9,
-			-3.25
+			2.47,
+			-4.23
 		],
 		"links": [
 			"b_c3_0",
@@ -800,8 +821,8 @@
 		"name": "Ashen Litany",
 		"type": "notable",
 		"position": [
-			2.16,
-			-4.47
+			2.81,
+			-5.81
 		],
 		"links": [
 			"b_c3_1",
@@ -830,8 +851,8 @@
 		"name": "Embers III",
 		"type": "small",
 		"position": [
-			2.42,
-			-5.69
+			3.15,
+			-7.4
 		],
 		"links": [
 			"b_c3_2",
@@ -852,8 +873,8 @@
 		"name": "Embers IV",
 		"type": "small",
 		"position": [
-			2.68,
-			-6.91
+			3.48,
+			-8.98
 		],
 		"links": [
 			"b_c3_3",
@@ -874,8 +895,8 @@
 		"name": "Conflagration I",
 		"type": "small",
 		"position": [
-			5.35,
-			-2.01
+			6.96,
+			-2.61
 		],
 		"links": [
 			"b3",
@@ -896,8 +917,8 @@
 		"name": "Conflagration II",
 		"type": "small",
 		"position": [
-			6.53,
-			-1.63
+			8.49,
+			-2.12
 		],
 		"links": [
 			"b_c4_0",
@@ -918,8 +939,8 @@
 		"name": "Funeral Pyre",
 		"type": "notable",
 		"position": [
-			7.72,
-			-1.24
+			10.04,
+			-1.61
 		],
 		"links": [
 			"b_c4_1",
@@ -938,6 +959,11 @@
 				"stat": "added_fire",
 				"kind": "flat",
 				"value": 4
+			},
+			{
+				"stat": "ignite_chance",
+				"kind": "flat",
+				"value": 8
 			}
 		]
 	},
@@ -945,8 +971,8 @@
 		"name": "Conflagration III",
 		"type": "small",
 		"position": [
-			8.91,
-			-0.85
+			11.58,
+			-1.1
 		],
 		"links": [
 			"b_c4_2",
@@ -967,8 +993,8 @@
 		"name": "Conflagration IV",
 		"type": "small",
 		"position": [
-			10.1,
-			-0.47
+			13.13,
+			-0.61
 		],
 		"links": [
 			"b_c4_3"
@@ -988,8 +1014,8 @@
 		"name": "Hollow Prayer I",
 		"type": "small",
 		"position": [
-			8.12,
-			-3.61
+			10.56,
+			-4.69
 		],
 		"links": [
 			"b4",
@@ -1007,8 +1033,8 @@
 		"name": "Hollow Prayer II",
 		"type": "small",
 		"position": [
-			9.31,
-			-3.23
+			12.1,
+			-4.2
 		],
 		"links": [
 			"b_c5_0",
@@ -1026,8 +1052,8 @@
 		"name": "Bottomless Chalice",
 		"type": "notable",
 		"position": [
-			10.49,
-			-2.84
+			13.64,
+			-3.69
 		],
 		"links": [
 			"b_c5_1",
@@ -1050,8 +1076,8 @@
 		"name": "Hollow Prayer III",
 		"type": "small",
 		"position": [
-			11.68,
-			-2.45
+			15.18,
+			-3.19
 		],
 		"links": [
 			"b_c5_2",
@@ -1069,8 +1095,8 @@
 		"name": "Hollow Prayer IV",
 		"type": "small",
 		"position": [
-			12.87,
-			-2.07
+			16.73,
+			-2.69
 		],
 		"links": [
 			"b_c5_3",
@@ -1088,8 +1114,8 @@
 		"name": "Thunderhead I",
 		"type": "small",
 		"position": [
-			0.93,
-			2.44
+			1.21,
+			3.17
 		],
 		"links": [
 			"c1",
@@ -1110,8 +1136,8 @@
 		"name": "Thunderhead II",
 		"type": "small",
 		"position": [
-			1.86,
-			3.27
+			2.42,
+			4.25
 		],
 		"links": [
 			"c_c6_0",
@@ -1132,8 +1158,8 @@
 		"name": "Stormcaller's Oath",
 		"type": "notable",
 		"position": [
-			2.79,
-			4.11
+			3.63,
+			5.34
 		],
 		"links": [
 			"c_c6_1",
@@ -1155,6 +1181,11 @@
 				"tags": [
 					"Spell"
 				]
+			},
+			{
+				"stat": "shock_chance",
+				"kind": "flat",
+				"value": 8
 			}
 		]
 	},
@@ -1162,8 +1193,8 @@
 		"name": "Thunderhead III",
 		"type": "small",
 		"position": [
-			3.72,
-			4.94
+			4.84,
+			6.42
 		],
 		"links": [
 			"c_c6_2",
@@ -1184,8 +1215,8 @@
 		"name": "Thunderhead IV",
 		"type": "small",
 		"position": [
-			4.65,
-			5.78
+			6.05,
+			7.51
 		],
 		"links": [
 			"c_c6_3",
@@ -1206,8 +1237,8 @@
 		"name": "Cruel Edge I",
 		"type": "small",
 		"position": [
-			-0.93,
-			5.64
+			-1.21,
+			7.33
 		],
 		"links": [
 			"c_notable",
@@ -1225,8 +1256,8 @@
 		"name": "Cruel Edge II",
 		"type": "small",
 		"position": [
-			-1.86,
-			6.47
+			-2.42,
+			8.41
 		],
 		"links": [
 			"c_c7_0",
@@ -1244,8 +1275,8 @@
 		"name": "Executioner",
 		"type": "notable",
 		"position": [
-			-2.79,
-			7.31
+			-3.63,
+			9.5
 		],
 		"links": [
 			"c_c7_1",
@@ -1261,6 +1292,11 @@
 				"stat": "crit_chance",
 				"kind": "increased",
 				"value": 25
+			},
+			{
+				"stat": "cull",
+				"kind": "flat",
+				"value": 4
 			}
 		]
 	},
@@ -1268,8 +1304,8 @@
 		"name": "Cruel Edge III",
 		"type": "small",
 		"position": [
-			-3.72,
-			8.14
+			-4.84,
+			10.58
 		],
 		"links": [
 			"c_c7_2",
@@ -1287,8 +1323,8 @@
 		"name": "Cruel Edge IV",
 		"type": "small",
 		"position": [
-			-4.65,
-			8.98
+			-6.05,
+			11.67
 		],
 		"links": [
 			"c_c7_3",
@@ -1306,8 +1342,8 @@
 		"name": "Rime I",
 		"type": "small",
 		"position": [
-			-0.93,
-			8.84
+			-1.21,
+			11.49
 		],
 		"links": [
 			"c4",
@@ -1328,8 +1364,8 @@
 		"name": "Rime II",
 		"type": "small",
 		"position": [
-			-1.86,
-			9.67
+			-2.42,
+			12.57
 		],
 		"links": [
 			"c_c8_0",
@@ -1350,8 +1386,8 @@
 		"name": "Winter's Hand",
 		"type": "notable",
 		"position": [
-			-2.79,
-			10.51
+			-3.63,
+			13.66
 		],
 		"links": [
 			"c_c8_1",
@@ -1370,6 +1406,11 @@
 				"stat": "area",
 				"kind": "increased",
 				"value": 10
+			},
+			{
+				"stat": "chill_chance",
+				"kind": "flat",
+				"value": 12
 			}
 		]
 	},
@@ -1377,8 +1418,8 @@
 		"name": "Rime III",
 		"type": "small",
 		"position": [
-			-3.72,
-			11.34
+			-4.84,
+			14.74
 		],
 		"links": [
 			"c_c8_2",
@@ -1399,8 +1440,8 @@
 		"name": "Rime IV",
 		"type": "small",
 		"position": [
-			-4.65,
-			12.18
+			-6.05,
+			15.83
 		],
 		"links": [
 			"c_c8_3"
@@ -1416,16 +1457,623 @@
 			}
 		]
 	},
+	"a_c9_0": {
+		"name": "Gorging I",
+		"type": "small",
+		"position": [
+			-3.94,
+			-3.67
+		],
+		"links": [
+			"a2",
+			"a_c9_1"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 0.3
+			}
+		]
+	},
+	"a_c9_1": {
+		"name": "Gorging II",
+		"type": "small",
+		"position": [
+			-4.28,
+			-5.26
+		],
+		"links": [
+			"a_c9_0",
+			"a_c9_2"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 0.3
+			}
+		]
+	},
+	"a_c9_2": {
+		"name": "Blood Drinker",
+		"type": "notable",
+		"position": [
+			-4.62,
+			-6.85
+		],
+		"links": [
+			"a_c9_1",
+			"a_c9_3"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 1.2
+			},
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 10,
+				"tags": [
+					"Physical"
+				]
+			}
+		]
+	},
+	"a_c9_3": {
+		"name": "Gorging III",
+		"type": "small",
+		"position": [
+			-4.95,
+			-8.44
+		],
+		"links": [
+			"a_c9_2",
+			"a_c9_4"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 0.3
+			}
+		]
+	},
+	"a_c9_4": {
+		"name": "Gorging IV",
+		"type": "small",
+		"position": [
+			-5.29,
+			-10.02
+		],
+		"links": [
+			"a_c9_3"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 0.3
+			}
+		]
+	},
+	"a_c10_0": {
+		"name": "Bastion I",
+		"type": "small",
+		"position": [
+			-7.54,
+			-5.75
+		],
+		"links": [
+			"a3",
+			"a_c10_1"
+		],
+		"modifiers": [
+			{
+				"stat": "block_chance",
+				"kind": "flat",
+				"value": 2
+			}
+		]
+	},
+	"a_c10_1": {
+		"name": "Bastion II",
+		"type": "small",
+		"position": [
+			-7.88,
+			-7.35
+		],
+		"links": [
+			"a_c10_0",
+			"a_c10_2"
+		],
+		"modifiers": [
+			{
+				"stat": "block_chance",
+				"kind": "flat",
+				"value": 2
+			}
+		]
+	},
+	"a_c10_2": {
+		"name": "Shieldwall Oath",
+		"type": "notable",
+		"position": [
+			-8.22,
+			-8.93
+		],
+		"links": [
+			"a_c10_1",
+			"a_c10_3"
+		],
+		"modifiers": [
+			{
+				"stat": "block_chance",
+				"kind": "flat",
+				"value": 6
+			},
+			{
+				"stat": "armour",
+				"kind": "increased",
+				"value": 20
+			}
+		]
+	},
+	"a_c10_3": {
+		"name": "Bastion III",
+		"type": "small",
+		"position": [
+			-8.55,
+			-10.52
+		],
+		"links": [
+			"a_c10_2",
+			"a_c10_4"
+		],
+		"modifiers": [
+			{
+				"stat": "block_chance",
+				"kind": "flat",
+				"value": 2
+			}
+		]
+	},
+	"a_c10_4": {
+		"name": "Bastion IV",
+		"type": "small",
+		"position": [
+			-8.89,
+			-12.1
+		],
+		"links": [
+			"a_c10_3"
+		],
+		"modifiers": [
+			{
+				"stat": "block_chance",
+				"kind": "flat",
+				"value": 2
+			}
+		]
+	},
+	"b_c11_0": {
+		"name": "Kindling I",
+		"type": "small",
+		"position": [
+			3.94,
+			-3.67
+		],
+		"links": [
+			"b2",
+			"b_c11_1"
+		],
+		"modifiers": [
+			{
+				"stat": "ignite_chance",
+				"kind": "flat",
+				"value": 4
+			}
+		]
+	},
+	"b_c11_1": {
+		"name": "Kindling II",
+		"type": "small",
+		"position": [
+			4.28,
+			-5.26
+		],
+		"links": [
+			"b_c11_0",
+			"b_c11_2"
+		],
+		"modifiers": [
+			{
+				"stat": "ignite_chance",
+				"kind": "flat",
+				"value": 4
+			}
+		]
+	},
+	"b_c11_2": {
+		"name": "Everburning",
+		"type": "notable",
+		"position": [
+			4.62,
+			-6.85
+		],
+		"links": [
+			"b_c11_1",
+			"b_c11_3"
+		],
+		"modifiers": [
+			{
+				"stat": "ignite_chance",
+				"kind": "flat",
+				"value": 10
+			},
+			{
+				"stat": "burn_damage",
+				"kind": "increased",
+				"value": 40
+			}
+		]
+	},
+	"b_c11_3": {
+		"name": "Kindling III",
+		"type": "small",
+		"position": [
+			4.95,
+			-8.44
+		],
+		"links": [
+			"b_c11_2",
+			"b_c11_4"
+		],
+		"modifiers": [
+			{
+				"stat": "ignite_chance",
+				"kind": "flat",
+				"value": 4
+			}
+		]
+	},
+	"b_c11_4": {
+		"name": "Kindling IV",
+		"type": "small",
+		"position": [
+			5.29,
+			-10.02
+		],
+		"links": [
+			"b_c11_3"
+		],
+		"modifiers": [
+			{
+				"stat": "ignite_chance",
+				"kind": "flat",
+				"value": 4
+			}
+		]
+	},
+	"b_c12_0": {
+		"name": "Soul Siphon I",
+		"type": "small",
+		"position": [
+			7.54,
+			-5.75
+		],
+		"links": [
+			"b_notable",
+			"b_c12_1"
+		],
+		"modifiers": [
+			{
+				"stat": "mana_on_kill",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"b_c12_1": {
+		"name": "Soul Siphon II",
+		"type": "small",
+		"position": [
+			7.88,
+			-7.35
+		],
+		"links": [
+			"b_c12_0",
+			"b_c12_2"
+		],
+		"modifiers": [
+			{
+				"stat": "mana_on_kill",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"b_c12_2": {
+		"name": "Feeding Pyre",
+		"type": "notable",
+		"position": [
+			8.22,
+			-8.93
+		],
+		"links": [
+			"b_c12_1",
+			"b_c12_3"
+		],
+		"modifiers": [
+			{
+				"stat": "mana_on_kill",
+				"kind": "flat",
+				"value": 4
+			},
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 15,
+				"tags": [
+					"Spell"
+				]
+			}
+		]
+	},
+	"b_c12_3": {
+		"name": "Soul Siphon III",
+		"type": "small",
+		"position": [
+			8.55,
+			-10.52
+		],
+		"links": [
+			"b_c12_2",
+			"b_c12_4"
+		],
+		"modifiers": [
+			{
+				"stat": "mana_on_kill",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"b_c12_4": {
+		"name": "Soul Siphon IV",
+		"type": "small",
+		"position": [
+			8.89,
+			-12.1
+		],
+		"links": [
+			"b_c12_3"
+		],
+		"modifiers": [
+			{
+				"stat": "mana_on_kill",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"c_c13_0": {
+		"name": "Galvanic I",
+		"type": "small",
+		"position": [
+			1.21,
+			5.25
+		],
+		"links": [
+			"c2",
+			"c_c13_1"
+		],
+		"modifiers": [
+			{
+				"stat": "shock_chance",
+				"kind": "flat",
+				"value": 4
+			}
+		]
+	},
+	"c_c13_1": {
+		"name": "Galvanic II",
+		"type": "small",
+		"position": [
+			2.42,
+			6.33
+		],
+		"links": [
+			"c_c13_0",
+			"c_c13_2"
+		],
+		"modifiers": [
+			{
+				"stat": "shock_chance",
+				"kind": "flat",
+				"value": 4
+			}
+		]
+	},
+	"c_c13_2": {
+		"name": "Thunderstruck",
+		"type": "notable",
+		"position": [
+			3.63,
+			7.42
+		],
+		"links": [
+			"c_c13_1",
+			"c_c13_3"
+		],
+		"modifiers": [
+			{
+				"stat": "shock_chance",
+				"kind": "flat",
+				"value": 10
+			},
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 15,
+				"tags": [
+					"Lightning"
+				]
+			}
+		]
+	},
+	"c_c13_3": {
+		"name": "Galvanic III",
+		"type": "small",
+		"position": [
+			4.84,
+			8.5
+		],
+		"links": [
+			"c_c13_2",
+			"c_c13_4"
+		],
+		"modifiers": [
+			{
+				"stat": "shock_chance",
+				"kind": "flat",
+				"value": 4
+			}
+		]
+	},
+	"c_c13_4": {
+		"name": "Galvanic IV",
+		"type": "small",
+		"position": [
+			6.05,
+			9.59
+		],
+		"links": [
+			"c_c13_3"
+		],
+		"modifiers": [
+			{
+				"stat": "shock_chance",
+				"kind": "flat",
+				"value": 4
+			}
+		]
+	},
+	"c_c14_0": {
+		"name": "Frostbite I",
+		"type": "small",
+		"position": [
+			1.21,
+			9.41
+		],
+		"links": [
+			"c3",
+			"c_c14_1"
+		],
+		"modifiers": [
+			{
+				"stat": "chill_chance",
+				"kind": "flat",
+				"value": 5
+			}
+		]
+	},
+	"c_c14_1": {
+		"name": "Frostbite II",
+		"type": "small",
+		"position": [
+			2.42,
+			10.49
+		],
+		"links": [
+			"c_c14_0",
+			"c_c14_2"
+		],
+		"modifiers": [
+			{
+				"stat": "chill_chance",
+				"kind": "flat",
+				"value": 5
+			}
+		]
+	},
+	"c_c14_2": {
+		"name": "Hoarfrost Grip",
+		"type": "notable",
+		"position": [
+			3.63,
+			11.58
+		],
+		"links": [
+			"c_c14_1",
+			"c_c14_3"
+		],
+		"modifiers": [
+			{
+				"stat": "chill_chance",
+				"kind": "flat",
+				"value": 12
+			},
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 20,
+				"tags": [
+					"Cold"
+				]
+			}
+		]
+	},
+	"c_c14_3": {
+		"name": "Frostbite III",
+		"type": "small",
+		"position": [
+			4.84,
+			12.66
+		],
+		"links": [
+			"c_c14_2",
+			"c_c14_4"
+		],
+		"modifiers": [
+			{
+				"stat": "chill_chance",
+				"kind": "flat",
+				"value": 5
+			}
+		]
+	},
+	"c_c14_4": {
+		"name": "Frostbite IV",
+		"type": "small",
+		"position": [
+			6.05,
+			13.75
+		],
+		"links": [
+			"c_c14_3"
+		],
+		"modifiers": [
+			{
+				"stat": "chill_chance",
+				"kind": "flat",
+				"value": 5
+			}
+		]
+	},
 	"ring0_0": {
 		"name": "Wayfarer's Scar",
 		"type": "small",
 		"position": [
-			-0.89,
-			-6.91
+			-1.16,
+			-8.98
 		],
 		"links": [
 			"a_c0_4",
-			"ring0_1"
+			"ring0_1",
+			"w0_s0"
 		],
 		"modifiers": [
 			{
@@ -1444,12 +2092,13 @@
 		"name": "Wayfarer's Scar",
 		"type": "small",
 		"position": [
-			0.89,
-			-6.91
+			1.16,
+			-8.98
 		],
 		"links": [
 			"ring0_0",
-			"b_c3_4"
+			"b_c3_4",
+			"w0_s0"
 		],
 		"modifiers": [
 			{
@@ -1468,12 +2117,13 @@
 		"name": "Wayfarer's Scar",
 		"type": "small",
 		"position": [
-			10.13,
-			0.55
+			13.17,
+			0.72
 		],
 		"links": [
 			"b_c5_4",
-			"ring1_1"
+			"ring1_1",
+			"w1_s0"
 		],
 		"modifiers": [
 			{
@@ -1492,12 +2142,13 @@
 		"name": "Wayfarer's Scar",
 		"type": "small",
 		"position": [
-			7.39,
-			3.16
+			9.61,
+			4.11
 		],
 		"links": [
 			"ring1_0",
-			"c_c6_4"
+			"c_c6_4",
+			"w1_s0"
 		],
 		"modifiers": [
 			{
@@ -1516,12 +2167,13 @@
 		"name": "Wayfarer's Scar",
 		"type": "small",
 		"position": [
-			-7.39,
-			5.3
+			-9.61,
+			6.89
 		],
 		"links": [
 			"c_c7_4",
-			"ring2_1"
+			"ring2_1",
+			"w2_s0"
 		],
 		"modifiers": [
 			{
@@ -1540,12 +2192,13 @@
 		"name": "Wayfarer's Scar",
 		"type": "small",
 		"position": [
-			-10.13,
-			1.61
+			-13.17,
+			2.09
 		],
 		"links": [
 			"ring2_0",
-			"a_c2_4"
+			"a_c2_4",
+			"w2_s0"
 		],
 		"modifiers": [
 			{
@@ -1559,5 +2212,1009 @@
 				"value": 8
 			}
 		]
+	},
+	"w0_s0": {
+		"name": "Scavenger's Path I",
+		"type": "small",
+		"position": [
+			-0.0,
+			-10.67
+		],
+		"links": [
+			"ring0_0",
+			"ring0_1",
+			"w0_s1"
+		],
+		"modifiers": [
+			{
+				"stat": "life_on_kill",
+				"kind": "flat",
+				"value": 2
+			}
+		]
+	},
+	"w0_s1": {
+		"name": "Scavenger's Path II",
+		"type": "small",
+		"position": [
+			-0.0,
+			-12.36
+		],
+		"links": [
+			"w0_s0",
+			"w0_s2"
+		],
+		"modifiers": [
+			{
+				"stat": "life_on_kill",
+				"kind": "flat",
+				"value": 2
+			}
+		]
+	},
+	"w0_s2": {
+		"name": "Scavenger's Path III",
+		"type": "small",
+		"position": [
+			-0.0,
+			-14.05
+		],
+		"links": [
+			"w0_s1",
+			"w0_hub"
+		],
+		"modifiers": [
+			{
+				"stat": "life_on_kill",
+				"kind": "flat",
+				"value": 2
+			}
+		]
+	},
+	"w0_hub": {
+		"name": "Scavenger's Due",
+		"type": "notable",
+		"position": [
+			-0.0,
+			-15.74
+		],
+		"links": [
+			"w0_s2",
+			"w0_l0",
+			"w0_r0",
+			"w0_k0"
+		],
+		"modifiers": [
+			{
+				"stat": "life_on_kill",
+				"kind": "flat",
+				"value": 8
+			},
+			{
+				"stat": "mana_on_kill",
+				"kind": "flat",
+				"value": 3
+			}
+		]
+	},
+	"w0_l0": {
+		"name": "Ravening I",
+		"type": "small",
+		"position": [
+			-1.33,
+			-16.68
+		],
+		"links": [
+			"w0_hub",
+			"w0_l1"
+		],
+		"modifiers": [
+			{
+				"stat": "speed_on_kill",
+				"kind": "flat",
+				"value": 3
+			}
+		]
+	},
+	"w0_l1": {
+		"name": "Ravening II",
+		"type": "small",
+		"position": [
+			-2.67,
+			-17.6
+		],
+		"links": [
+			"w0_l0",
+			"w0_l2"
+		],
+		"modifiers": [
+			{
+				"stat": "speed_on_kill",
+				"kind": "flat",
+				"value": 3
+			}
+		]
+	},
+	"w0_l2": {
+		"name": "Bloodrush",
+		"type": "notable",
+		"position": [
+			-3.99,
+			-18.54
+		],
+		"links": [
+			"w0_l1",
+			"w0_l3"
+		],
+		"modifiers": [
+			{
+				"stat": "speed_on_kill",
+				"kind": "flat",
+				"value": 12
+			},
+			{
+				"stat": "move_speed",
+				"kind": "increased",
+				"value": 6
+			}
+		]
+	},
+	"w0_l3": {
+		"name": "Ravening III",
+		"type": "small",
+		"position": [
+			-5.33,
+			-19.47
+		],
+		"links": [
+			"w0_l2"
+		],
+		"modifiers": [
+			{
+				"stat": "speed_on_kill",
+				"kind": "flat",
+				"value": 3
+			}
+		]
+	},
+	"w0_r0": {
+		"name": "Pyre-Corpse I",
+		"type": "small",
+		"position": [
+			1.33,
+			-16.68
+		],
+		"links": [
+			"w0_hub",
+			"w0_r1"
+		],
+		"modifiers": [
+			{
+				"stat": "corpse_explode",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"w0_r1": {
+		"name": "Pyre-Corpse II",
+		"type": "small",
+		"position": [
+			2.67,
+			-17.6
+		],
+		"links": [
+			"w0_r0",
+			"w0_r2"
+		],
+		"modifiers": [
+			{
+				"stat": "corpse_explode",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"w0_r2": {
+		"name": "Funeral Rites",
+		"type": "notable",
+		"position": [
+			3.99,
+			-18.54
+		],
+		"links": [
+			"w0_r1",
+			"w0_r3"
+		],
+		"modifiers": [
+			{
+				"stat": "corpse_explode",
+				"kind": "flat",
+				"value": 4
+			},
+			{
+				"stat": "area",
+				"kind": "increased",
+				"value": 10
+			}
+		]
+	},
+	"w0_r3": {
+		"name": "Pyre-Corpse III",
+		"type": "small",
+		"position": [
+			5.33,
+			-19.47
+		],
+		"links": [
+			"w0_r2"
+		],
+		"modifiers": [
+			{
+				"stat": "corpse_explode",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"w0_k0": {
+		"name": "Carrion Road I",
+		"type": "small",
+		"position": [
+			-0.0,
+			-17.37
+		],
+		"links": [
+			"w0_hub",
+			"w0_k1"
+		],
+		"modifiers": [
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 8
+			}
+		]
+	},
+	"w0_k1": {
+		"name": "Carrion Road II",
+		"type": "small",
+		"position": [
+			-0.0,
+			-18.99
+		],
+		"links": [
+			"w0_k0",
+			"w0_key"
+		],
+		"modifiers": [
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 8
+			}
+		]
+	},
+	"w0_key": {
+		"name": "Carrion Feast",
+		"type": "keystone",
+		"position": [
+			-0.0,
+			-20.62
+		],
+		"links": [
+			"w0_k1"
+		],
+		"modifiers": [
+			{
+				"stat": "corpse_explode",
+				"kind": "flat",
+				"value": 12
+			},
+			{
+				"stat": "damage",
+				"kind": "more",
+				"value": -10
+			}
+		],
+		"description": "Enemies you kill explode for 12% of their Life as Fire Damage. 10% less damage."
+	},
+	"w1_s0": {
+		"name": "Elemental Thread I",
+		"type": "small",
+		"position": [
+			12.86,
+			3.25
+		],
+		"links": [
+			"ring1_0",
+			"ring1_1",
+			"w1_s1"
+		],
+		"modifiers": [
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 6,
+				"tags": [
+					"Spell"
+				]
+			}
+		]
+	},
+	"w1_s1": {
+		"name": "Elemental Thread II",
+		"type": "small",
+		"position": [
+			14.31,
+			4.09
+		],
+		"links": [
+			"w1_s0",
+			"w1_s2"
+		],
+		"modifiers": [
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 6,
+				"tags": [
+					"Spell"
+				]
+			}
+		]
+	},
+	"w1_s2": {
+		"name": "Elemental Thread III",
+		"type": "small",
+		"position": [
+			15.78,
+			4.94
+		],
+		"links": [
+			"w1_s1",
+			"w1_hub"
+		],
+		"modifiers": [
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 6,
+				"tags": [
+					"Spell"
+				]
+			}
+		]
+	},
+	"w1_hub": {
+		"name": "Confluence",
+		"type": "notable",
+		"position": [
+			17.24,
+			5.8
+		],
+		"links": [
+			"w1_s2",
+			"w1_l0",
+			"w1_r0",
+			"w1_k0"
+		],
+		"modifiers": [
+			{
+				"stat": "ignite_chance",
+				"kind": "flat",
+				"value": 5
+			},
+			{
+				"stat": "chill_chance",
+				"kind": "flat",
+				"value": 5
+			},
+			{
+				"stat": "shock_chance",
+				"kind": "flat",
+				"value": 5
+			}
+		]
+	},
+	"w1_l0": {
+		"name": "Cascade I",
+		"type": "small",
+		"position": [
+			18.72,
+			5.11
+		],
+		"links": [
+			"w1_hub",
+			"w1_l1"
+		],
+		"modifiers": [
+			{
+				"stat": "area",
+				"kind": "increased",
+				"value": 6
+			}
+		]
+	},
+	"w1_l1": {
+		"name": "Cascade II",
+		"type": "small",
+		"position": [
+			20.19,
+			4.42
+		],
+		"links": [
+			"w1_l0",
+			"w1_l2"
+		],
+		"modifiers": [
+			{
+				"stat": "area",
+				"kind": "increased",
+				"value": 6
+			}
+		]
+	},
+	"w1_l2": {
+		"name": "Cataclysm",
+		"type": "notable",
+		"position": [
+			21.66,
+			3.73
+		],
+		"links": [
+			"w1_l1",
+			"w1_l3"
+		],
+		"modifiers": [
+			{
+				"stat": "area",
+				"kind": "increased",
+				"value": 20
+			},
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 15,
+				"tags": [
+					"Area"
+				]
+			}
+		]
+	},
+	"w1_l3": {
+		"name": "Cascade III",
+		"type": "small",
+		"position": [
+			23.13,
+			3.04
+		],
+		"links": [
+			"w1_l2"
+		],
+		"modifiers": [
+			{
+				"stat": "area",
+				"kind": "increased",
+				"value": 6
+			}
+		]
+	},
+	"w1_r0": {
+		"name": "Arcane Well I",
+		"type": "small",
+		"position": [
+			17.38,
+			7.41
+		],
+		"links": [
+			"w1_hub",
+			"w1_r1"
+		],
+		"modifiers": [
+			{
+				"stat": "mana",
+				"kind": "increased",
+				"value": 5
+			}
+		]
+	},
+	"w1_r1": {
+		"name": "Arcane Well II",
+		"type": "small",
+		"position": [
+			17.52,
+			9.04
+		],
+		"links": [
+			"w1_r0",
+			"w1_r2"
+		],
+		"modifiers": [
+			{
+				"stat": "mana",
+				"kind": "increased",
+				"value": 5
+			}
+		]
+	},
+	"w1_r2": {
+		"name": "Font of Ruin",
+		"type": "notable",
+		"position": [
+			17.67,
+			10.65
+		],
+		"links": [
+			"w1_r1",
+			"w1_r3"
+		],
+		"modifiers": [
+			{
+				"stat": "mana_regen",
+				"kind": "increased",
+				"value": 30
+			},
+			{
+				"stat": "speed",
+				"kind": "increased",
+				"value": 6,
+				"tags": [
+					"Spell"
+				]
+			}
+		]
+	},
+	"w1_r3": {
+		"name": "Arcane Well III",
+		"type": "small",
+		"position": [
+			17.81,
+			12.27
+		],
+		"links": [
+			"w1_r2"
+		],
+		"modifiers": [
+			{
+				"stat": "mana",
+				"kind": "increased",
+				"value": 5
+			}
+		]
+	},
+	"w1_k0": {
+		"name": "Smouldering Way I",
+		"type": "small",
+		"position": [
+			18.66,
+			6.6
+		],
+		"links": [
+			"w1_hub",
+			"w1_k1"
+		],
+		"modifiers": [
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 8,
+				"tags": [
+					"Fire"
+				]
+			}
+		]
+	},
+	"w1_k1": {
+		"name": "Smouldering Way II",
+		"type": "small",
+		"position": [
+			20.06,
+			7.42
+		],
+		"links": [
+			"w1_k0",
+			"w1_key"
+		],
+		"modifiers": [
+			{
+				"stat": "damage",
+				"kind": "increased",
+				"value": 8,
+				"tags": [
+					"Fire"
+				]
+			}
+		]
+	},
+	"w1_key": {
+		"name": "Pyre Sovereign",
+		"type": "keystone",
+		"position": [
+			21.46,
+			8.23
+		],
+		"links": [
+			"w1_k1"
+		],
+		"modifiers": [
+			{
+				"stat": "ignite_chance",
+				"kind": "flat",
+				"value": 100
+			},
+			{
+				"stat": "burn_damage",
+				"kind": "increased",
+				"value": 50
+			},
+			{
+				"stat": "damage",
+				"kind": "more",
+				"value": -30,
+				"tags": [
+					"Cold"
+				]
+			},
+			{
+				"stat": "damage",
+				"kind": "more",
+				"value": -30,
+				"tags": [
+					"Lightning"
+				]
+			}
+		],
+		"description": "Fire hits always Ignite. 50% increased Burning Damage. 30% less Cold and Lightning Damage."
+	},
+	"w2_s0": {
+		"name": "Headsman's Path I",
+		"type": "small",
+		"position": [
+			-12.86,
+			5.34
+		],
+		"links": [
+			"ring2_0",
+			"ring2_1",
+			"w2_s1"
+		],
+		"modifiers": [
+			{
+				"stat": "damage_vs_unique",
+				"kind": "flat",
+				"value": 3
+			}
+		]
+	},
+	"w2_s1": {
+		"name": "Headsman's Path II",
+		"type": "small",
+		"position": [
+			-14.31,
+			6.17
+		],
+		"links": [
+			"w2_s0",
+			"w2_s2"
+		],
+		"modifiers": [
+			{
+				"stat": "damage_vs_unique",
+				"kind": "flat",
+				"value": 3
+			}
+		]
+	},
+	"w2_s2": {
+		"name": "Headsman's Path III",
+		"type": "small",
+		"position": [
+			-15.78,
+			7.03
+		],
+		"links": [
+			"w2_s1",
+			"w2_hub"
+		],
+		"modifiers": [
+			{
+				"stat": "damage_vs_unique",
+				"kind": "flat",
+				"value": 3
+			}
+		]
+	},
+	"w2_hub": {
+		"name": "Headsman's Eye",
+		"type": "notable",
+		"position": [
+			-17.24,
+			7.87
+		],
+		"links": [
+			"w2_s2",
+			"w2_l0",
+			"w2_r0",
+			"w2_k0"
+		],
+		"modifiers": [
+			{
+				"stat": "cull",
+				"kind": "flat",
+				"value": 6
+			},
+			{
+				"stat": "damage_vs_unique",
+				"kind": "flat",
+				"value": 8
+			}
+		]
+	},
+	"w2_l0": {
+		"name": "Steadfast I",
+		"type": "small",
+		"position": [
+			-17.38,
+			9.49
+		],
+		"links": [
+			"w2_hub",
+			"w2_l1"
+		],
+		"modifiers": [
+			{
+				"stat": "damage_reduction",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"w2_l1": {
+		"name": "Steadfast II",
+		"type": "small",
+		"position": [
+			-17.52,
+			11.12
+		],
+		"links": [
+			"w2_l0",
+			"w2_l2"
+		],
+		"modifiers": [
+			{
+				"stat": "damage_reduction",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"w2_l2": {
+		"name": "Iron Hide",
+		"type": "notable",
+		"position": [
+			-17.67,
+			12.73
+		],
+		"links": [
+			"w2_l1",
+			"w2_l3"
+		],
+		"modifiers": [
+			{
+				"stat": "damage_reduction",
+				"kind": "flat",
+				"value": 4
+			},
+			{
+				"stat": "life",
+				"kind": "increased",
+				"value": 6
+			}
+		]
+	},
+	"w2_l3": {
+		"name": "Steadfast III",
+		"type": "small",
+		"position": [
+			-17.81,
+			14.35
+		],
+		"links": [
+			"w2_l2"
+		],
+		"modifiers": [
+			{
+				"stat": "damage_reduction",
+				"kind": "flat",
+				"value": 1
+			}
+		]
+	},
+	"w2_r0": {
+		"name": "Sanguine I",
+		"type": "small",
+		"position": [
+			-18.72,
+			7.19
+		],
+		"links": [
+			"w2_hub",
+			"w2_r1"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 0.3
+			}
+		]
+	},
+	"w2_r1": {
+		"name": "Sanguine II",
+		"type": "small",
+		"position": [
+			-20.19,
+			6.5
+		],
+		"links": [
+			"w2_r0",
+			"w2_r2"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 0.3
+			}
+		]
+	},
+	"w2_r2": {
+		"name": "Red Communion",
+		"type": "notable",
+		"position": [
+			-21.66,
+			5.81
+		],
+		"links": [
+			"w2_r1",
+			"w2_r3"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 1.0
+			},
+			{
+				"stat": "life_regen",
+				"kind": "flat",
+				"value": 3
+			}
+		]
+	},
+	"w2_r3": {
+		"name": "Sanguine III",
+		"type": "small",
+		"position": [
+			-23.13,
+			5.12
+		],
+		"links": [
+			"w2_r2",
+			"w2_x0"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "flat",
+				"value": 0.3
+			}
+		]
+	},
+	"w2_k0": {
+		"name": "Warden's Way I",
+		"type": "small",
+		"position": [
+			-18.66,
+			8.68
+		],
+		"links": [
+			"w2_hub",
+			"w2_k1"
+		],
+		"modifiers": [
+			{
+				"stat": "life",
+				"kind": "increased",
+				"value": 5
+			}
+		]
+	},
+	"w2_k1": {
+		"name": "Warden's Way II",
+		"type": "small",
+		"position": [
+			-20.06,
+			9.49
+		],
+		"links": [
+			"w2_k0",
+			"w2_key"
+		],
+		"modifiers": [
+			{
+				"stat": "life",
+				"kind": "increased",
+				"value": 5
+			}
+		]
+	},
+	"w2_key": {
+		"name": "Iron Vigil",
+		"type": "keystone",
+		"position": [
+			-21.46,
+			10.31
+		],
+		"links": [
+			"w2_k1"
+		],
+		"modifiers": [
+			{
+				"stat": "block_chance",
+				"kind": "flat",
+				"value": 25
+			},
+			{
+				"stat": "speed",
+				"kind": "more",
+				"value": -15
+			}
+		],
+		"description": "+25% chance to Block hits. 15% less Attack and Cast Speed."
+	},
+	"w2_x0": {
+		"name": "Hollow Path",
+		"type": "small",
+		"position": [
+			-24.6,
+			4.43
+		],
+		"links": [
+			"w2_r3",
+			"w2_xkey"
+		],
+		"modifiers": [
+			{
+				"stat": "life",
+				"kind": "flat",
+				"value": 10
+			}
+		]
+	},
+	"w2_xkey": {
+		"name": "Hollow Crown",
+		"type": "keystone",
+		"position": [
+			-26.08,
+			3.74
+		],
+		"links": [
+			"w2_x0"
+		],
+		"modifiers": [
+			{
+				"stat": "life_leech",
+				"kind": "more",
+				"value": 100
+			},
+			{
+				"stat": "flag_no_life_regen",
+				"kind": "flat",
+				"value": 1
+			}
+		],
+		"description": "Life Leech is twice as effective. You have no Life Regeneration."
 	}
 }

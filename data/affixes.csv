@@ -40,3 +40,14 @@ mana_regen_2,mana_regen,suffix,mana_regen,flat,,3,5,20,500,helmet|amulet
 move_speed_1,move_speed,suffix,move_speed,increased,,10,15,1,800,boots
 move_speed_2,move_speed,suffix,move_speed,increased,,16,25,20,500,boots
 area_1,area,suffix,area,increased,,5,10,10,600,amulet
+leech_1,life_leech,suffix,life_leech,flat,,1,2,5,300,weapon|gloves|amulet
+leech_2,life_leech,suffix,life_leech,flat,,2,3,25,150,weapon|gloves|amulet
+life_kill_1,life_on_kill,suffix,life_on_kill,flat,,3,8,1,400,weapon|gloves
+life_kill_2,life_on_kill,suffix,life_on_kill,flat,,9,20,20,300,weapon|gloves
+mana_kill_1,mana_on_kill,suffix,mana_on_kill,flat,,2,5,3,300,weapon|gloves|amulet
+ignite_1,ignite_chance,suffix,ignite_chance,flat,,5,12,8,250,weapon|gloves
+chill_1,chill_chance,suffix,chill_chance,flat,,8,16,8,250,weapon|gloves|amulet
+shock_1,shock_chance,suffix,shock_chance,flat,,5,12,8,250,weapon|gloves|amulet
+block_1,block_chance,suffix,block_chance,flat,,3,6,10,250,body|helmet
+vs_unique_1,damage_vs_unique,prefix,damage_vs_unique,flat,,8,15,12,250,weapon|amulet
+reduction_1,damage_reduction,prefix,damage_reduction,flat,,2,4,15,250,body|helmet

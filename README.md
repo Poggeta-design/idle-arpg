@@ -18,7 +18,8 @@ The design doc lives in the project's Claude Doc.
 | `src/core/` | The stat engine: modifiers and the flat, increased, more formula. |
 | `src/data/` | Loads and checks the data files. |
 | `src/sim/` | Builds, skills, items, and the combat simulation. No graphics code. |
-| `src/ui/` | Screens. For now, the build tester. |
+| `src/ui/` | Screens: the battle view, gear, passive tree, skills, and the build tester. |
+| `assets/art/` | Pixel-art sprites (CC0, see Credits). |
 | `tests/` | Automated checks. |
 | `tools/` | Command-line helpers. |
 
@@ -60,6 +61,30 @@ godot --headless --script res://tools/simulate.gd -- --csv > results.csv
 - Your character is saved automatically after every run and every change. On Windows the save is at `%APPDATA%\Godot\app_userdata\Idle ARPG\profile.json`.
 - **I** opens gear and inventory, **P** the passive tree, **K** skills, supports and behavior rules. **Esc** closes a window. The fight keeps going while windows are open, and changes apply from the next run (or press "Restart now").
 - Clearing a zone unlocks the next one. With "Push to the next zone" on, the character moves forward after a clear and steps back after two deaths in a row.
+- Drops are rare on purpose. Every drop is checked against your current gear: upgrades show a green ▲ on the ground, in the event feed and in the Gear window. The **Loot** setting decides what is kept: everything, rares and upgrades, or upgrades only (the default). Anything not kept is salvaged.
+- The event feed in the lower left lists drops, rare and boss monsters, level-ups and new gems. A summary card shows after every run.
+
+## Combat mechanics
+
+Stats you can find on the passive tree and on items. All are plain numbers in the data files.
+
+| Stat | What it does |
+| --- | --- |
+| `life_leech` | Heals that % of hit damage. At most 10% of maximum life per skill use. |
+| `life_on_kill`, `mana_on_kill` | Flat life or mana when you kill something. |
+| `damage_vs_unique` | % more damage against rare and boss monsters. |
+| `cull` | Monsters below this % of life die instantly. |
+| `speed_on_kill` | % faster attacks and casts for 4 seconds after a kill. |
+| `ignite_chance`, `burn_damage` | Fire hits can ignite: the target burns for 50% of the fire damage each second for 4 seconds. `burn_damage` makes burning stronger. |
+| `chill_chance` | Cold hits can chill: 30% slower monster attacks and movement for 2 seconds. |
+| `shock_chance` | Lightning hits can shock: the target takes 20% more damage for 3 seconds. |
+| `block_chance` | Chance to block a monster hit completely. Capped at 75%. |
+| `damage_reduction` | % less damage taken. Capped at 60%. |
+| `corpse_explode` | Monsters you kill explode for that % of their life as fire damage around them. |
+
+## Credits
+
+Sprites are from the Dungeon Crawl Stone Soup tile set, released into the public domain (CC0): https://opengameart.org/content/dungeon-crawl-32x32-tiles. `tools/import_art.py` copies the ones the game uses into `assets/art`.
 
 ## Balance tools
 

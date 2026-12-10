@@ -1,29 +1,29 @@
 {
-	"_notes": "Drop chances per monster rarity. item_rarity gives weights for magic vs rare items. support_chance is the chance a kill drops a support gem you don't own yet.",
+	"_notes": "Drop chances per monster rarity. item_rarity gives weights for magic vs rare items. support_chance is the chance a kill drops a support gem you don't own yet. Drops are kept rare on purpose so each one matters.",
 	"drop_chance": {
-		"normal": 0.06,
-		"magic": 0.25,
-		"rare": 1.0,
+		"normal": 0.015,
+		"magic": 0.08,
+		"rare": 0.45,
 		"boss": 1.0
 	},
 	"drops_per_kill": {
 		"normal": 1,
 		"magic": 1,
 		"rare": 1,
-		"boss": 3
+		"boss": 2
 	},
 	"item_rarity": {
 		"normal": {
-			"magic": 85,
-			"rare": 15
+			"magic": 80,
+			"rare": 20
 		},
 		"magic": {
-			"magic": 70,
-			"rare": 30
+			"magic": 60,
+			"rare": 40
 		},
 		"rare": {
-			"magic": 35,
-			"rare": 65
+			"magic": 30,
+			"rare": 70
 		},
 		"boss": {
 			"magic": 0,
@@ -32,8 +32,8 @@
 	},
 	"support_chance": {
 		"normal": 0.0,
-		"magic": 0.03,
-		"rare": 0.3,
+		"magic": 0.02,
+		"rare": 0.2,
 		"boss": 1.0
 	},
 	"slots": [

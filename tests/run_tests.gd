@@ -206,6 +206,7 @@ func test_leveling_gives_points() -> void:
 func test_run_rewards_and_unlocks() -> void:
 	var p := _fresh_profile()
 	p.d["level"] = 15
+	p.set_loot_filter("all")
 	var data := GameData.get_shared()
 	var sim := CombatSim.new(CharacterBuild.load_file("res://builds/butcher.json"), "ashen_road", 5, data)
 	sim.loot_enabled = true
@@ -240,3 +241,125 @@ func test_skill_and_rule_editing() -> void:
 	check(p.build().is_valid(), "chosen skills and supports make a valid build: %s" % ", ".join(p.build().errors))
 	check(not p.d["rules"].any(func(r): return r.get("skill", "") == "strike"), "rules for removed skills are dropped")
 	check(p.d["rules"].any(func(r): return r.get("do", "") == "skill"), "there is always at least one skill rule")
+
+
+# --- Combat mechanics and the new tree ------------------------------------------
+
+func _mech_build(stat: String, value: float, skill := "strike", level := 20) -> CharacterBuild:
+	var b := CharacterBuild.from_dict({"name": "Mech", "class": "revenant", "level": level, "skills": [{"id": skill}], "rules": [{"if": "always", "do": "skill", "skill": skill}]})
+	if stat != "":
+		b.stats.add(Modifier.create(stat, Modifier.Kind.FLAT, value))
+	return b
+
+
+func test_old_passive_ids_still_exist() -> void:
+	var data := GameData.get_shared()
+	for id in ["a1", "a2", "a_notable", "a_key", "b_key", "c_key", "a_c0_0", "a_c1_4", "c_c8_4", "ring0_0", "ring2_1"]:
+		check(data.passives.has(id), "old passive %s still exists, so saves keep working" % id)
+	check(data.passives.size() >= 140, "the tree is bigger (%d nodes)" % data.passives.size())
+	var keystones := data.passives.values().filter(func(n): return n["type"] == "keystone").size()
+	check(keystones >= 7, "at least 7 keystones (%d)" % keystones)
+
+
+func test_every_passive_is_reachable() -> void:
+	var data := GameData.get_shared()
+	var reached := {"start_revenant": true}
+	var frontier: Array = ["start_revenant"]
+	while not frontier.is_empty():
+		var cur = frontier.pop_back()
+		for l in data.passives[cur]["links"]:
+			if not reached.has(l):
+				reached[l] = true
+				frontier.append(l)
+	check(reached.size() == data.passives.size(), "every passive connects to the start (%d of %d)" % [reached.size(), data.passives.size()])
+	for id in data.passives:
+		for md in data.passives[id].get("modifiers", []):
+			check(TextFormat.modifier(Modifier.from_dict(md)) != "", "passive %s has readable text" % id)
+
+
+func test_new_mechanics_do_nothing_by_default() -> void:
+	var r := CombatSim.new(_mech_build("", 0), "rat_warrens", 4).run()
+	check(r["blocks"] == 0 and r["culls"] == 0 and r["ignites"] == 0 and r["leeched"] == 0.0, "no mechanics without stats")
+
+
+func test_life_leech_heals() -> void:
+	var r := CombatSim.new(_mech_build("life_leech", 5), "rat_warrens", 4).run()
+	check(r["leeched"] > 0.0, "leech heals the character (%.1f)" % r["leeched"])
+
+
+func test_block_stops_hits() -> void:
+	var plain := CombatSim.new(_mech_build("", 0), "rat_warrens", 4).run()
+	var blocky := CombatSim.new(_mech_build("block_chance", 60), "rat_warrens", 4).run()
+	check(blocky["blocks"] > 0, "block chance blocks hits (%d)" % blocky["blocks"])
+	check(blocky["damage_taken"] < plain["damage_taken"], "blocking means less damage taken")
+
+
+func test_block_is_capped() -> void:
+	var sim := CombatSim.new(_mech_build("block_chance", 200), "rat_warrens", 4)
+	near(sim.ps["block_chance"], 75.0, "block chance caps at 75%")
+
+
+func test_culling_strike() -> void:
+	var r := CombatSim.new(_mech_build("cull", 30), "rat_warrens", 4).run()
+	check(r["culls"] > 0, "culling strike finishes off weakened monsters (%d)" % r["culls"])
+
+
+func test_ignite_burns() -> void:
+	var r := CombatSim.new(_mech_build("ignite_chance", 100, "fireball", 15), "rat_warrens", 4).run()
+	check(r["ignites"] > 0, "fire hits ignite (%d)" % r["ignites"])
+
+
+func test_chill_and_shock() -> void:
+	var b := _mech_build("chill_chance", 100)
+	var sim := CombatSim.new(b, "rat_warrens", 4)
+	var m: Fighter = sim.enemies[0]
+	var h := {}
+	sim._apply_ailments(m, {"cold": 10.0, "lightning": 10.0}, 20.0, "strike", h)
+	check(m.chill_timer > 0.0 and h.get("chill", false), "cold damage chills")
+	check(m.shock_timer == 0.0, "no shock without shock chance")
+	m.shock_timer = 1.0
+	var before := m.life
+	m.take_damage({"fire": 10.0})
+	near(before - m.life, 10.0 * (1.0 + Fighter.SHOCK_EFFECT) * (1.0 - m.resists["fire"] / 100.0), "shocked monsters take more damage", 0.01)
+
+
+func test_corpse_explosion() -> void:
+	var sim := CombatSim.new(_mech_build("corpse_explode", 50), "rat_warrens", 4)
+	var r := sim.run()
+	check(r["cleared"] or r["died"] or r["time"] > 0.0, "a run with exploding corpses finishes")
+
+
+func test_damage_reduction() -> void:
+	var sim := CombatSim.new(_mech_build("damage_reduction", 40), "rat_warrens", 4)
+	var before := sim.player.life
+	sim.player.take_damage({"chaos": 100.0})
+	near(before - sim.player.life, 60.0, "40% less damage taken")
+
+
+func test_item_judging_and_filter() -> void:
+	var p := _fresh_profile()
+	var helm := {"slot": "helmet", "name": "Test Helm", "rarity": "magic", "item_level": 1, "affixes": [{"id": "life_1", "value": 15}]}
+	check(p.evaluate_item(helm)["upgrade"], "anything in an empty slot is an upgrade")
+	var worse := {"slot": "weapon", "name": "Bad Blade", "rarity": "magic", "item_level": 1, "affixes": [{"id": "life_regen_1", "value": 1}]}
+	check(not p.evaluate_item(worse)["upgrade"], "a weaker weapon is not an upgrade")
+	p.set_loot_filter("upgrades")
+	check(not p.keeps(worse, false) and p.keeps(helm, true), "upgrades-only filter keeps only upgrades")
+	p.set_loot_filter("smart")
+	check(p.keeps({"rarity": "rare"}, false), "smart filter keeps rares")
+	var r := {"zone": "ashen_road", "kills": 3, "died": false, "cleared": false, "xp": 1.0, "loot": [worse.duplicate(true), helm.duplicate(true)], "gems": []}
+	var s := p.apply_run(r)
+	check(s["filtered"] == 1 and s["items"] == 1 and s["upgrades"] == 1, "the filter salvages the weak item and keeps the upgrade")
+	check(p.new_item_count() == 1 and p.upgrade_item_count() == 1, "new items are counted for the Gear button")
+	p.mark_items_seen()
+	check(p.new_item_count() == 0, "opening the gear window marks items seen")
+
+
+func test_drop_rates_are_low() -> void:
+	var data := GameData.get_shared()
+	var b := CharacterBuild.load_file("res://builds/butcher.json")
+	var total := 0
+	for seed in 10:
+		var sim := CombatSim.new(b, "ashen_road", seed + 1, data)
+		sim.loot_enabled = true
+		total += sim.run()["loot"].size()
+	check(total / 10.0 <= 6.0, "a starter run drops a handful of items, not dozens (%.1f per run)" % (total / 10.0))

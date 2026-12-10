@@ -2,6 +2,11 @@ class_name Fighter
 extends RefCounted
 ## One combatant in the simulation: the player character or a monster.
 
+## Shocked targets take this much more damage.
+const SHOCK_EFFECT := 0.2
+## Chilled targets act and move this much slower.
+const CHILL_EFFECT := 0.3
+
 var name := ""
 var monster_id := ""
 var is_player := false
@@ -21,6 +26,15 @@ var action_timer := 0.0
 var aggro := false
 ## Seconds of white flash left after being hit (visual only).
 var hit_flash := 0.0
+
+# Ailments and buffs. Timers count down in seconds.
+var burn_timer := 0.0
+var burn_dps := 0.0
+var burn_source := ""
+var chill_timer := 0.0
+var shock_timer := 0.0
+## Fraction of incoming damage removed (player only, from damage_reduction).
+var damage_reduction := 0.0
 
 # Monster attack
 var damage := 0.0
@@ -43,7 +57,8 @@ func move_toward_point(target: Vector2, stop_distance: float, dt: float) -> void
 	var dist := to_target.length()
 	if dist <= stop_distance:
 		return
-	var step := minf(move_speed * dt, dist - stop_distance)
+	var speed := move_speed * (1.0 - CHILL_EFFECT if chill_timer > 0.0 else 1.0)
+	var step := minf(speed * dt, dist - stop_distance)
 	pos += to_target / dist * step
 
 
@@ -59,5 +74,8 @@ func take_damage(by_type: Dictionary) -> float:
 		else:
 			amount *= 1.0 - resists.get(t, 0.0) / 100.0
 		total += amount
+	if shock_timer > 0.0:
+		total *= 1.0 + SHOCK_EFFECT
+	total *= 1.0 - damage_reduction
 	life -= total
 	return total

@@ -1,0 +1,3 @@
+Sprites: Dungeon Crawl Stone Soup tiles, released into the public domain (CC0).
+https://opengameart.org/content/dungeon-crawl-32x32-tiles
+Thanks to the Dungeon Crawl Stone Soup tile artists and the crawl-tiles project.

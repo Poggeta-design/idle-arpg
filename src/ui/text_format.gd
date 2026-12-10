@@ -20,8 +20,40 @@ const STAT_NAMES := {
 	"lightning_res": "Lightning Resistance",
 	"chaos_res": "Chaos Resistance",
 	"projectiles": "additional Projectiles",
+	"life_leech": "of Damage Leeched as Life",
+	"life_on_kill": "Life gained on Kill",
+	"mana_on_kill": "Mana gained on Kill",
+	"damage_vs_unique": "Damage against Rare and Boss monsters",
+	"cull": "Culling: kill enemies below this % of Life",
+	"speed_on_kill": "Attack and Cast Speed for 4 seconds after a Kill",
+	"ignite_chance": "chance to Ignite with Fire Damage",
+	"burn_damage": "Burning Damage",
+	"chill_chance": "chance to Chill with Cold Damage",
+	"shock_chance": "chance to Shock with Lightning Damage",
+	"block_chance": "chance to Block hits",
+	"damage_reduction": "less Damage taken",
+	"corpse_explode": "of their Life: enemies you kill explode for that much Fire Damage",
 }
+## Short names for the combat mechanics, used in comparisons and totals.
+const MECHANIC_NAMES := {
+	"life_leech": "% Life Leech",
+	"life_on_kill": " Life on Kill",
+	"mana_on_kill": " Mana on Kill",
+	"damage_vs_unique": "% more damage vs Rares and Bosses",
+	"cull": "% Culling Strike",
+	"speed_on_kill": "% speed after a Kill",
+	"ignite_chance": "% Ignite chance",
+	"burn_damage": "% Burning Damage",
+	"chill_chance": "% Chill chance",
+	"shock_chance": "% Shock chance",
+	"block_chance": "% Block chance",
+	"damage_reduction": "% less Damage taken",
+	"corpse_explode": "% Corpse explosion",
+}
+## Flat stats shown as "+N% ...".
 const PERCENT_FLAT := ["crit_multiplier", "fire_res", "cold_res", "lightning_res", "chaos_res"]
+## Flat stats shown as "N% ..." (a chance or a share).
+const PERCENT_PLAIN := ["life_leech", "ignite_chance", "chill_chance", "shock_chance", "block_chance", "damage_reduction", "corpse_explode", "speed_on_kill", "damage_vs_unique"]
 
 
 static func modifier(m: Modifier) -> String:
@@ -38,6 +70,20 @@ static func modifier(m: Modifier) -> String:
 			return "Your hits can never be critical"
 		"flag_blood_magic":
 			return "Skills cost Life instead of Mana"
+		"flag_no_life_regen":
+			return "You have no Life Regeneration"
+		"cull":
+			if m.kind == Modifier.Kind.FLAT:
+				return "Culling Strike: enemies below %d%% Life die instantly" % roundi(v)
+		"corpse_explode":
+			if m.kind == Modifier.Kind.FLAT:
+				return "Enemies you kill explode for %d%% of their Life as Fire Damage" % roundi(v)
+		"speed_on_kill":
+			if m.kind == Modifier.Kind.FLAT:
+				return "%d%% more Attack and Cast Speed for 4 seconds after a Kill" % roundi(v)
+		"damage_vs_unique":
+			if m.kind == Modifier.Kind.FLAT:
+				return "%d%% more Damage against Rare and Boss monsters" % roundi(v)
 	if m.stat.begins_with("added_"):
 		var dtype := m.stat.trim_prefix("added_").capitalize()
 		var to := " to Attacks" if m.tags.has("Attack") else (" to Spells" if m.tags.has("Spell") else "")
@@ -46,12 +92,18 @@ static func modifier(m: Modifier) -> String:
 	if m.kind == Modifier.Kind.FLAT:
 		if PERCENT_FLAT.has(m.stat):
 			return "%+d%% to %s" % [roundi(v), name]
+		if PERCENT_PLAIN.has(m.stat):
+			return "%s%% %s" % [_num(v), name]
 		if m.stat == "projectiles":
 			return "%+d %s" % [roundi(v), name]
 		if m.stat.ends_with("_regen"):
 			return "%+.1f %s" % [v, name]
 		return "%+d to %s" % [roundi(v), name]
 	return _kind_text(m, name)
+
+
+static func _num(v: float) -> String:
+	return str(roundi(v)) if absf(v - roundf(v)) < 0.05 else "%.1f" % v
 
 
 static func _kind_text(m: Modifier, what: String) -> String:
@@ -135,6 +187,11 @@ static func compare(before: CharacterBuild, after: CharacterBuild) -> String:
 		var color := "#7ee07a" if diff > 0 else "#ff6655"
 		var fmt := "%+.1f" if k == "Move speed" else "%+d"
 		lines.append("[color=%s]%s %s%s[/color]" % [color, fmt % (diff if k == "Move speed" else roundi(diff)), k, pct])
+	for stat in MECHANIC_NAMES:
+		var diff := after.stats.compute(stat) - before.stats.compute(stat)
+		if absf(diff) < 0.05:
+			continue
+		lines.append("[color=%s]%s%s %s[/color]" % ["#7ee07a" if diff > 0 else "#ff6655", "+" if diff > 0 else "", _num(diff), MECHANIC_NAMES[stat]])
 	if lines.is_empty():
 		return "[color=#9a8c78]No change to your main numbers[/color]"
 	return "\n".join(lines)

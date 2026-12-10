@@ -14,7 +14,7 @@ ARMS = {
     "a": {"angle": 210, "chain": [
         ("a1", "Thick Hide", "small", [m("life", "flat", 15)]),
         ("a2", "Heavy Blows", "small", [m("damage", "increased", 12, ["Physical"])]),
-        ("a_notable", "Butcher's Rhythm", "notable", [m("damage", "increased", 25, ["Melee"]), m("speed", "increased", 8, ["Attack"])]),
+        ("a_notable", "Butcher's Rhythm", "notable", [m("damage", "increased", 25, ["Melee"]), m("speed", "increased", 8, ["Attack"]), m("life_on_kill", "flat", 4)]),
         ("a3", "Iron Skin", "small", [m("armour", "increased", 30)]),
         ("a4", "Grave Vigour", "small", [m("life", "increased", 10)]),
         ("a_key", "Measured Hand", "keystone", [m("flag_no_crit", "flat", 1), m("damage", "more", 25)], "Your hits can never be critical. 25% more damage."),
@@ -39,15 +39,22 @@ ARMS = {
 
 # Side clusters: (arm, anchor index in chain, toward which neighbour arm, name, small node mods, notable name, notable mods)
 CLUSTERS = [
-    ("a", 0, "b", "Bulwark", [m("armour", "flat", 20)], "Unbroken", [m("armour", "increased", 40), m("life", "increased", 6)]),
-    ("a", 2, "c", "Bloodletting", [m("damage", "increased", 10, ["Physical"])], "Red Harvest", [m("damage", "increased", 30, ["Physical"]), m("speed", "increased", 6, ["Attack"])]),
+    ("a", 0, "b", "Bulwark", [m("armour", "flat", 20)], "Unbroken", [m("armour", "increased", 40), m("life", "increased", 6), m("block_chance", "flat", 3)]),
+    ("a", 2, "c", "Bloodletting", [m("damage", "increased", 10, ["Physical"])], "Red Harvest", [m("damage", "increased", 30, ["Physical"]), m("speed", "increased", 6, ["Attack"]), m("life_leech", "flat", 0.6)]),
     ("a", 4, "c", "Whirling Steel", [m("area", "increased", 6)], "Reaping Arc", [m("area", "increased", 20), m("damage", "increased", 20, ["Area"])]),
     ("b", 0, "a", "Embers", [m("damage", "increased", 8, ["Spell"])], "Ashen Litany", [m("speed", "increased", 10, ["Spell"]), m("damage", "increased", 15, ["Spell"])]),
-    ("b", 2, "c", "Conflagration", [m("damage", "increased", 10, ["Fire"])], "Funeral Pyre", [m("damage", "increased", 30, ["Fire"]), m("added_fire", "flat", 4)]),
+    ("b", 2, "c", "Conflagration", [m("damage", "increased", 10, ["Fire"])], "Funeral Pyre", [m("damage", "increased", 30, ["Fire"]), m("added_fire", "flat", 4), m("ignite_chance", "flat", 8)]),
     ("b", 4, "c", "Hollow Prayer", [m("mana_regen", "flat", 1)], "Bottomless Chalice", [m("mana", "increased", 25), m("mana_regen", "increased", 30)]),
-    ("c", 0, "b", "Thunderhead", [m("damage", "increased", 10, ["Lightning"])], "Stormcaller's Oath", [m("damage", "increased", 25, ["Lightning"]), m("speed", "increased", 5, ["Spell"])]),
-    ("c", 2, "a", "Cruel Edge", [m("crit_chance", "increased", 15)], "Executioner", [m("crit_multiplier", "flat", 30), m("crit_chance", "increased", 25)]),
-    ("c", 4, "a", "Rime", [m("damage", "increased", 10, ["Cold"])], "Winter's Hand", [m("damage", "increased", 25, ["Cold"]), m("area", "increased", 10)]),
+    ("c", 0, "b", "Thunderhead", [m("damage", "increased", 10, ["Lightning"])], "Stormcaller's Oath", [m("damage", "increased", 25, ["Lightning"]), m("speed", "increased", 5, ["Spell"]), m("shock_chance", "flat", 8)]),
+    ("c", 2, "a", "Cruel Edge", [m("crit_chance", "increased", 15)], "Executioner", [m("crit_multiplier", "flat", 30), m("crit_chance", "increased", 25), m("cull", "flat", 4)]),
+    ("c", 4, "a", "Rime", [m("damage", "increased", 10, ["Cold"])], "Winter's Hand", [m("damage", "increased", 25, ["Cold"]), m("area", "increased", 10), m("chill_chance", "flat", 12)]),
+    # Second wave: the new mechanics.
+    ("a", 1, "b", "Gorging", [m("life_leech", "flat", 0.3)], "Blood Drinker", [m("life_leech", "flat", 1.2), m("damage", "increased", 10, ["Physical"])]),
+    ("a", 3, "b", "Bastion", [m("block_chance", "flat", 2)], "Shieldwall Oath", [m("block_chance", "flat", 6), m("armour", "increased", 20)]),
+    ("b", 1, "a", "Kindling", [m("ignite_chance", "flat", 4)], "Everburning", [m("ignite_chance", "flat", 10), m("burn_damage", "increased", 40)]),
+    ("b", 3, "a", "Soul Siphon", [m("mana_on_kill", "flat", 1)], "Feeding Pyre", [m("mana_on_kill", "flat", 4), m("damage", "increased", 15, ["Spell"])]),
+    ("c", 1, "b", "Galvanic", [m("shock_chance", "flat", 4)], "Thunderstruck", [m("shock_chance", "flat", 10), m("damage", "increased", 15, ["Lightning"])]),
+    ("c", 3, "b", "Frostbite", [m("chill_chance", "flat", 5)], "Hoarfrost Grip", [m("chill_chance", "flat", 12), m("damage", "increased", 20, ["Cold"])]),
 ]
 
 # Ring paths join the last node of two clusters: (cluster index, cluster index, node mods)
@@ -125,6 +132,116 @@ for ri, (c1, c2, mods) in enumerate(RINGS):
         link(prev, node_id)
         prev = node_id
     link(prev, b_id)
+
+# Wedges: big regions in the gaps between arms, reached from a ring path.
+# Each has a spoke, a hub notable, two clusters and a keystone path.
+WEDGES = [
+    {"ring": 0, "angle": 270, "id": "w0",
+     "spoke": ("Scavenger's Path", [m("life_on_kill", "flat", 2)]),
+     "hub": ("Scavenger's Due", [m("life_on_kill", "flat", 8), m("mana_on_kill", "flat", 3)]),
+     "left": ("Ravening", [m("speed_on_kill", "flat", 3)], "Bloodrush", [m("speed_on_kill", "flat", 12), m("move_speed", "increased", 6)]),
+     "right": ("Pyre-Corpse", [m("corpse_explode", "flat", 1)], "Funeral Rites", [m("corpse_explode", "flat", 4), m("area", "increased", 10)]),
+     "key_path": ("Carrion Road", [m("damage", "increased", 8)]),
+     "key": ("Carrion Feast", [m("corpse_explode", "flat", 12), m("damage", "more", -10)], "Enemies you kill explode for 12% of their Life as Fire Damage. 10% less damage."),
+    },
+    {"ring": 1, "angle": 30, "id": "w1",
+     "spoke": ("Elemental Thread", [m("damage", "increased", 6, ["Spell"])]),
+     "hub": ("Confluence", [m("ignite_chance", "flat", 5), m("chill_chance", "flat", 5), m("shock_chance", "flat", 5)]),
+     "left": ("Cascade", [m("area", "increased", 6)], "Cataclysm", [m("area", "increased", 20), m("damage", "increased", 15, ["Area"])]),
+     "right": ("Arcane Well", [m("mana", "increased", 5)], "Font of Ruin", [m("mana_regen", "increased", 30), m("speed", "increased", 6, ["Spell"])]),
+     "key_path": ("Smouldering Way", [m("damage", "increased", 8, ["Fire"])]),
+     "key": ("Pyre Sovereign", [m("ignite_chance", "flat", 100), m("burn_damage", "increased", 50), m("damage", "more", -30, ["Cold"]), m("damage", "more", -30, ["Lightning"])], "Fire hits always Ignite. 50% increased Burning Damage. 30% less Cold and Lightning Damage."),
+    },
+    {"ring": 2, "angle": 150, "id": "w2",
+     "spoke": ("Headsman's Path", [m("damage_vs_unique", "flat", 3)]),
+     "hub": ("Headsman's Eye", [m("cull", "flat", 6), m("damage_vs_unique", "flat", 8)]),
+     "left": ("Steadfast", [m("damage_reduction", "flat", 1)], "Iron Hide", [m("damage_reduction", "flat", 4), m("life", "increased", 6)]),
+     "right": ("Sanguine", [m("life_leech", "flat", 0.3)], "Red Communion", [m("life_leech", "flat", 1.0), m("life_regen", "flat", 3)]),
+     "key_path": ("Warden's Way", [m("life", "increased", 5)]),
+     "key": ("Iron Vigil", [m("block_chance", "flat", 25), m("speed", "more", -15)], "+25% chance to Block hits. 15% less Attack and Cast Speed."),
+     "extra_key": ("right", "Hollow Crown", [m("life_leech", "more", 100), m("flag_no_life_regen", "flat", 1)], "Life Leech is twice as effective. You have no Life Regeneration."),
+    },
+]
+
+def rot(v, deg):
+    r = math.radians(deg)
+    return (v[0] * math.cos(r) - v[1] * math.sin(r), v[0] * math.sin(r) + v[1] * math.cos(r))
+
+def along(origin, direction, dist):
+    return (origin[0] + direction[0] * dist, origin[1] + direction[1] * dist)
+
+for w in WEDGES:
+    wid = w["id"]
+    r0 = nodes[f"ring{w['ring']}_0"]["position"]
+    r1 = nodes[f"ring{w['ring']}_1"]["position"]
+    mid = ((r0[0] + r1[0]) / 2, (r0[1] + r1[1]) / 2)
+    d = unit(w["angle"])
+    prev = None
+    for k in range(3):
+        nid = f"{wid}_s{k}"
+        add(nid, f"{w['spoke'][0]} {'I' * (k + 1)}", "small", along(mid, d, 1.3 * (k + 1)), w["spoke"][1])
+        if prev is None:
+            link(f"ring{w['ring']}_0", nid)
+            link(f"ring{w['ring']}_1", nid)
+        else:
+            link(prev, nid)
+        prev = nid
+    hub_pos = along(mid, d, 1.3 * 4)
+    hub = f"{wid}_hub"
+    add(hub, w["hub"][0], "notable", hub_pos, w["hub"][1])
+    link(prev, hub)
+    branch_end = {}
+    for side, turn in (("left", -55), ("right", 55)):
+        cname, smods, nname, nmods = w[side]
+        bd = rot(d, turn)
+        prev = hub
+        for k in range(4):
+            nid = f"{wid}_{side[0]}{k}"
+            pos = along(hub_pos, bd, 1.25 * (k + 1))
+            if k == 2:
+                add(nid, nname, "notable", pos, nmods)
+            else:
+                add(nid, f"{cname} {['I', 'II', '', 'III'][k]}", "small", pos, smods)
+            link(prev, nid)
+            prev = nid
+        branch_end[side] = (prev, bd, nodes[prev]["position"])
+    prev = hub
+    for k in range(2):
+        nid = f"{wid}_k{k}"
+        add(nid, f"{w['key_path'][0]} {'I' * (k + 1)}", "small", along(hub_pos, d, 1.25 * (k + 1)), w["key_path"][1])
+        link(prev, nid)
+        prev = nid
+    kname, kmods, kdesc = w["key"]
+    add(f"{wid}_key", kname, "keystone", along(hub_pos, d, 1.25 * 3), kmods, kdesc)
+    link(prev, f"{wid}_key")
+    if "extra_key" in w:
+        side, kname, kmods, kdesc = w["extra_key"]
+        end_id, bd, end_pos = branch_end[side]
+        add(f"{wid}_x0", "Hollow Path", "small", along(end_pos, bd, 1.25), [m("life", "flat", 10)])
+        link(end_id, f"{wid}_x0")
+        add(f"{wid}_xkey", kname, "keystone", along(end_pos, bd, 2.5), kmods, kdesc)
+        link(f"{wid}_x0", f"{wid}_xkey")
+
+# Counts links that cross each other (should stay 0 so the tree reads cleanly).
+def crossings():
+    ids = list(nodes)
+    edges = [(a, b) for a in ids for b in nodes[a]["links"] if a < b]
+    def ccw(p, q, r):
+        return (r[1] - p[1]) * (q[0] - p[0]) > (q[1] - p[1]) * (r[0] - p[0])
+    n = 0
+    for i, (a, b) in enumerate(edges):
+        for c, d in edges[i + 1:]:
+            if len({a, b, c, d}) < 4:
+                continue
+            A, B, C, D = (nodes[x]["position"] for x in (a, b, c, d))
+            if ccw(A, C, D) != ccw(B, C, D) and ccw(A, B, C) != ccw(A, B, D):
+                n += 1
+    return n
+
+# Spread everything out a little so clusters have room to breathe.
+for node in nodes.values():
+    node["position"] = [round(node["position"][0] * 1.3, 2), round(node["position"][1] * 1.3, 2)]
+print("crossing links:", crossings())
 
 out = {"_notes": "Generated by tools/gen_tree.py. type is small, notable, keystone or start. links are two-way. Allocated nodes must connect back to the class's start node. position is in tree units for drawing."}
 out.update(nodes)

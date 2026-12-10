@@ -14,6 +14,17 @@ const FLASK_HEAL := 0.5
 const FLASK_COOLDOWN := 1.0
 const KILLS_PER_FLASK_CHARGE := 4
 const RARITY_ORDER := {"normal": 0, "magic": 1, "rare": 2, "boss": 3}
+const IGNITE_DURATION := 4.0
+## Ignite burns for this share of the fire damage of the hit, every second.
+const IGNITE_DPS := 0.5
+const CHILL_DURATION := 2.0
+const SHOCK_DURATION := 3.0
+const SPEED_ON_KILL_DURATION := 4.0
+const EXPLODE_RADIUS := 2.2
+## Leech from one skill use can't heal more than this share of maximum life.
+const LEECH_CAP := 0.1
+const BLOCK_CAP := 75.0
+const REDUCTION_CAP := 60.0
 
 var data: GameData
 var build: CharacterBuild
@@ -28,6 +39,11 @@ var enemies: Array[Fighter] = []
 ## What happened during the last tick, for the battle view to animate.
 var events: Array = []
 
+## Combat stats read once from the build (leech, ailments, block...).
+var ps := {}
+var frenzy_timer := 0.0
+var pending_explosions: Array = []
+
 var flask_charges := FLASK_MAX_CHARGES
 var flask_timer := 0.0
 var kills_since_charge := 0
@@ -39,6 +55,10 @@ var damage_taken := 0.0
 var flasks_used := 0
 var crits := 0
 var hits := 0
+var blocks := 0
+var culls := 0
+var ignites := 0
+var leeched := 0.0
 var by_skill := {}
 var killer := ""
 var killing_blow := 0.0
@@ -77,6 +97,11 @@ func _spawn_player() -> void:
 	player.move_speed = build.stats.compute("move_speed")
 	for t in player.resists:
 		player.resists[t] = build.resistance(t)
+	for stat in ["life_leech", "life_on_kill", "mana_on_kill", "damage_vs_unique", "cull", "speed_on_kill",
+			"ignite_chance", "burn_damage", "chill_chance", "shock_chance", "block_chance", "damage_reduction", "corpse_explode"]:
+		ps[stat] = build.stats.compute(stat)
+	ps["block_chance"] = minf(BLOCK_CAP, ps["block_chance"])
+	player.damage_reduction = minf(REDUCTION_CAP, ps["damage_reduction"]) / 100.0
 	for s in build.skills:
 		by_skill[s.id] = {"damage": 0.0, "uses": 0}
 
@@ -152,6 +177,8 @@ func step() -> void:
 	events.clear()
 	time += DT
 	_player_tick()
+	_ailment_tick()
+	_explode_corpses()
 	for e in enemies:
 		if e.is_alive():
 			_monster_tick(e)
@@ -175,6 +202,7 @@ func _player_tick() -> void:
 	player.life = minf(player.max_life, player.life + player.life_regen * DT)
 	player.mana = minf(player.max_mana, player.mana + player.mana_regen * DT)
 	flask_timer -= DT
+	frenzy_timer -= DT
 	_check_flask()
 	player.action_timer -= DT
 
@@ -292,6 +320,8 @@ func _use_skill(skill: SkillInstance, target: Fighter) -> void:
 	else:
 		player.mana -= skill.mana_cost()
 	player.action_timer = skill.use_time()
+	if frenzy_timer > 0.0:
+		player.action_timer /= 1.0 + ps["speed_on_kill"] / 100.0
 	by_skill[skill.id]["uses"] += 1
 
 	var struck: Array[Fighter] = []
@@ -333,22 +363,110 @@ func _use_skill(skill: SkillInstance, target: Fighter) -> void:
 		for e in struck:
 			if e != target and e.pos.distance_to(player.pos) <= skill.skill_range() and event["primaries"].size() < skill.projectile_count():
 				event["primaries"].append(e.pos)
+	var leech_left := player.max_life * LEECH_CAP
 	for e in struck:
-		var dealt := e.take_damage(hit["by_type"])
+		var by_type: Dictionary = hit["by_type"]
+		if ps["damage_vs_unique"] > 0.0 and e.rarity in ["rare", "boss"]:
+			by_type = by_type.duplicate()
+			for t in by_type:
+				by_type[t] *= 1.0 + ps["damage_vs_unique"] / 100.0
+		var dealt := e.take_damage(by_type)
 		damage_dealt += dealt
 		by_skill[skill.id]["damage"] += dealt
 		e.aggro = true
 		e.hit_flash = 0.15
-		event["hits"].append({"fighter": e, "pos": e.pos, "amount": dealt})
+		var h := {"fighter": e, "pos": e.pos, "amount": dealt}
+		if ps["life_leech"] > 0.0 and leech_left > 0.0:
+			var heal := minf(leech_left, dealt * ps["life_leech"] / 100.0)
+			leech_left -= heal
+			leeched += heal
+			player.life = minf(player.max_life, player.life + heal)
+		if e.is_alive():
+			_apply_ailments(e, by_type, dealt, skill.id, h)
+		if e.is_alive() and ps["cull"] > 0.0 and e.life / e.max_life * 100.0 < ps["cull"]:
+			e.life = 0.0
+			culls += 1
+			h["culled"] = true
+		event["hits"].append(h)
 		if not e.is_alive():
 			_on_kill(e)
 	events.push_front(event)
 
 
+## Rolls ignite, chill and shock for one hit. Only rolls when the build has
+## a chance, so builds without these stats fight exactly as before.
+func _apply_ailments(e: Fighter, by_type: Dictionary, dealt: float, skill_id: String, h: Dictionary) -> void:
+	var raw := 0.0
+	for t in by_type:
+		raw += by_type[t]
+	var share := dealt / maxf(1.0, raw)
+	if by_type.get("fire", 0.0) > 0.0 and ps["ignite_chance"] > 0.0 and rng.randf() * 100.0 < ps["ignite_chance"]:
+		var dps: float = by_type["fire"] * share * IGNITE_DPS * (1.0 + ps["burn_damage"] / 100.0)
+		if dps >= e.burn_dps or e.burn_timer <= 0.0:
+			e.burn_dps = dps
+			e.burn_source = skill_id
+		e.burn_timer = IGNITE_DURATION
+		ignites += 1
+		h["ignite"] = true
+	if by_type.get("cold", 0.0) > 0.0 and ps["chill_chance"] > 0.0 and rng.randf() * 100.0 < ps["chill_chance"]:
+		e.chill_timer = CHILL_DURATION
+		h["chill"] = true
+	if by_type.get("lightning", 0.0) > 0.0 and ps["shock_chance"] > 0.0 and rng.randf() * 100.0 < ps["shock_chance"]:
+		e.shock_timer = SHOCK_DURATION
+		h["shock"] = true
+
+
+## Burning damage and ailment timers on monsters.
+func _ailment_tick() -> void:
+	for e in enemies:
+		if not e.is_alive():
+			continue
+		e.chill_timer = maxf(0.0, e.chill_timer - DT)
+		e.shock_timer = maxf(0.0, e.shock_timer - DT)
+		if e.burn_timer > 0.0:
+			e.burn_timer -= DT
+			var dealt := e.burn_dps * DT
+			e.life -= dealt
+			damage_dealt += dealt
+			if by_skill.has(e.burn_source):
+				by_skill[e.burn_source]["damage"] += dealt
+			if not e.is_alive():
+				_on_kill(e)
+
+
+## Kills with corpse_explode blow up for a share of the monster's life as
+## fire damage around it. Explosions can chain.
+func _explode_corpses() -> void:
+	var guard := 0
+	while not pending_explosions.is_empty() and guard < 30:
+		guard += 1
+		var corpse: Fighter = pending_explosions.pop_front()
+		var amount: float = corpse.max_life * ps["corpse_explode"] / 100.0
+		var ev := {"type": "explode", "pos": corpse.pos, "radius": EXPLODE_RADIUS, "hits": []}
+		for e in _enemies_within(corpse.pos, EXPLODE_RADIUS):
+			var dealt := e.take_damage({"fire": amount})
+			damage_dealt += dealt
+			e.aggro = true
+			e.hit_flash = 0.15
+			ev["hits"].append({"fighter": e, "pos": e.pos, "amount": dealt})
+			if not e.is_alive():
+				_on_kill(e)
+		events.append(ev)
+
+
 func _on_kill(e: Fighter) -> void:
 	kills += 1
 	xp += e.xp
+	e.burn_timer = 0.0
 	events.append({"type": "kill", "fighter": e, "pos": e.pos, "rarity": e.rarity})
+	if ps["life_on_kill"] > 0.0:
+		player.life = minf(player.max_life, player.life + ps["life_on_kill"])
+	if ps["mana_on_kill"] > 0.0:
+		player.mana = minf(player.max_mana, player.mana + ps["mana_on_kill"])
+	if ps["speed_on_kill"] > 0.0:
+		frenzy_timer = SPEED_ON_KILL_DURATION
+	if ps["corpse_explode"] > 0.0:
+		pending_explosions.append(e)
 	if loot_enabled:
 		_roll_loot(e)
 	kills_since_charge += 1
@@ -367,7 +485,7 @@ func _roll_loot(e: Fighter) -> void:
 			var slots: Array = cfg["slots"]
 			var item := ItemGenerator.roll(data, loot_rng, slots[loot_rng.randi() % slots.size()], int(zone["level"]), rarity)
 			loot.append(item)
-			events.append({"type": "loot", "pos": e.pos + Vector2(loot_rng.randf_range(-0.6, 0.6), loot_rng.randf_range(-0.6, 0.6)), "rarity": rarity, "name": item["name"]})
+			events.append({"type": "loot", "pos": e.pos + Vector2(loot_rng.randf_range(-0.6, 0.6), loot_rng.randf_range(-0.6, 0.6)), "rarity": rarity, "name": item["name"], "item": item})
 	if loot_rng.randf() < float(cfg["support_chance"][e.rarity]):
 		var missing: Array = []
 		for sup in data.supports:
@@ -390,15 +508,19 @@ func _monster_tick(m: Fighter) -> void:
 	if dist > m.attack_range:
 		m.move_toward_point(player.pos, m.attack_range * 0.9, DT)
 		return
-	m.action_timer -= DT
+	m.action_timer -= DT * (1.0 - Fighter.CHILL_EFFECT if m.chill_timer > 0.0 else 1.0)
 	if m.action_timer > 0.0:
 		return
 	m.action_timer = m.attack_time
 	var amount := m.damage * rng.randf_range(0.8, 1.2)
+	if ps["block_chance"] > 0.0 and rng.randf() * 100.0 < ps["block_chance"]:
+		blocks += 1
+		events.append({"type": "block", "from": m.pos, "to": player.pos, "ranged": m.attack_range > 2.5, "damage_type": m.damage_type})
+		return
 	var taken := player.take_damage({m.damage_type: amount})
 	damage_taken += taken
 	player.hit_flash = 0.15
-	events.append({"type": "monster_hit", "from": m.pos, "to": player.pos, "amount": taken, "damage_type": m.damage_type, "ranged": m.attack_range > 2.5})
+	events.append({"type": "monster_hit", "by": m, "from": m.pos, "to": player.pos, "amount": taken, "damage_type": m.damage_type, "ranged": m.attack_range > 2.5})
 	if not player.is_alive():
 		killer = "%s (%s)" % [m.name, m.rarity]
 		killing_blow = taken
@@ -435,6 +557,10 @@ func result() -> Dictionary:
 		"life_left": maxf(0.0, player.life),
 		"flasks_used": flasks_used,
 		"crit_rate": float(crits) / maxf(1.0, hits),
+		"blocks": blocks,
+		"culls": culls,
+		"ignites": ignites,
+		"leeched": leeched,
 		"by_skill": skill_rows,
 		"loot": loot,
 		"gems": gems,

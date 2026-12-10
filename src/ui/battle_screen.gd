@@ -4,7 +4,8 @@ extends Node
 ## and the next run starts with whatever you changed in the build windows.
 
 const PANEL_WIDTH := 340
-const PAUSE_BETWEEN_RUNS := 3.0
+const PAUSE_BETWEEN_RUNS := 5.0
+const FEED_MAX := 7
 const ZOOM := 1.7
 
 var data: GameData
@@ -46,6 +47,20 @@ var pending_box := HBoxContainer.new()
 var loot_label := Label.new()
 var updater := Updater.new()
 var update_label := Label.new()
+var gear_button: Button
+var loot_picker := OptionButton.new()
+var feed := VBoxContainer.new()
+var summary_card := PanelContainer.new()
+var summary_text := RichTextLabel.new()
+var vignette := TextureRect.new()
+var hurt_vignette := TextureRect.new()
+var toast := Label.new()
+
+# Feedback state for the current run.
+var announced := {}
+var live_levels := 0
+var judge_cache := {}
+var run_build_numbers := {}
 
 
 func _ready() -> void:
@@ -53,6 +68,7 @@ func _ready() -> void:
 	profile = Profile.load_or_create(data)
 	RenderingServer.set_default_clear_color(Color("17120f"))
 	world = BattleWorld.new()
+	world.judge_item = _judge_item
 	add_child(world)
 	camera = Camera2D.new()
 	camera.zoom = Vector2(ZOOM, ZOOM)
@@ -77,6 +93,10 @@ func start_run() -> void:
 	sim.loot_enabled = true
 	sim.owned_supports = profile.d["owned_supports"]
 	world.setup(sim)
+	announced.clear()
+	judge_cache.clear()
+	live_levels = 0
+	summary_card.hide()
 	accumulator = 0.0
 	camera.position = sim.player.pos * BattleWorld.PX
 	camera.reset_smoothing()
@@ -84,6 +104,7 @@ func start_run() -> void:
 	_rebuild_skill_rows()
 	_refresh_zone_picker()
 	_show_banner("Run %d: %s" % [run_number, sim.zone["name"]], Color("e8d9b0"), "")
+	_feed("[color=#9a8c78]Run %d begins: %s[/color]" % [run_number, sim.zone["name"]])
 	if not build.errors.is_empty():
 		_show_banner("Build problems: " + "; ".join(build.errors), Color("ff8866"), "")
 
@@ -94,6 +115,7 @@ func _process(delta: float) -> void:
 	if sim.finished:
 		end_timer -= delta
 		world.advance(delta)
+		_apply_shake()
 		if end_timer <= 0.0:
 			start_run()
 		return
@@ -106,7 +128,9 @@ func _process(delta: float) -> void:
 	world.alpha = clampf(accumulator / CombatSim.DT, 0.0, 1.0)
 	world.advance(delta * speed)
 	camera.position = world.screen_pos(sim.player)
+	_apply_shake()
 	_update_panel()
+	_live_feedback()
 	if sim.finished:
 		_on_run_finished()
 
@@ -118,16 +142,21 @@ func _on_run_finished() -> void:
 	history.push_front(r)
 	if history.size() > 6:
 		history.pop_back()
+	_show_summary(r, summary)
 	var extra: Array[String] = []
 	extra.append("+%d XP" % roundi(r["xp"]))
 	if summary["items"] > 0:
 		extra.append("%d new items" % summary["items"])
+	if summary["upgrades"] > 0:
+		extra.append("%d upgrades!" % summary["upgrades"])
 	for g in summary["gems"]:
 		extra.append("new support gem: %s" % data.supports[g]["name"])
 	if summary["lost_items"] > 0:
 		extra.append("inventory full: %d old items thrown away" % summary["lost_items"])
 	if summary["levels"] > 0:
 		extra.append("LEVEL UP! Now level %d" % profile.level())
+		if live_levels < summary["levels"]:
+			_level_up_feedback()
 	if summary["unlocked"] != "":
 		extra.append("Unlocked %s" % data.zones[summary["unlocked"]]["name"])
 	if r["cleared"]:
@@ -136,6 +165,12 @@ func _on_run_finished() -> void:
 		_show_banner("SLAIN by %s   (final hit %d)" % [r["killer"], roundi(r["killing_blow"])], Color("ff5544"), "   ".join(extra))
 	else:
 		_show_banner("Out of time", Color("e8c547"), "   ".join(extra))
+	for g in summary["gems"]:
+		_feed("[color=#3fd0a0]New support gem: %s[/color]  [color=#9a8c78](equip it in Skills)[/color]" % data.supports[g]["name"])
+	if summary["unlocked"] != "":
+		_feed("[color=#9be07a]New zone unlocked: %s[/color]" % data.zones[summary["unlocked"]]["name"])
+	if summary["filtered"] > 0:
+		_feed("[color=#9a8c78]%d weaker items salvaged by your loot filter[/color]" % summary["filtered"])
 	_update_history()
 	_update_level()
 	_refresh_zone_picker()
@@ -191,6 +226,9 @@ func _toggle(key: String) -> void:
 			other.close_window()
 	if not was_open:
 		w.open()
+		if key == "inventory":
+			profile.mark_items_seen()
+			_update_level()
 
 
 # --- UI ---------------------------------------------------------------------
@@ -205,6 +243,44 @@ func _build_ui() -> void:
 	zone_title.add_theme_constant_override("outline_size", 6)
 	zone_title.add_theme_color_override("font_outline_color", Color.BLACK)
 	layer.add_child(zone_title)
+
+	# Dark edges over the battle, and a red pulse when life is low.
+	for v in [vignette, hurt_vignette]:
+		v.set_anchors_preset(Control.PRESET_FULL_RECT)
+		v.offset_right = -PANEL_WIDTH
+		v.stretch_mode = TextureRect.STRETCH_SCALE
+		v.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(v)
+	vignette.texture = Art.vignette(Color(0, 0, 0, 0.6))
+	hurt_vignette.texture = Art.vignette(Color(0.7, 0.0, 0.0, 0.9))
+	hurt_vignette.modulate.a = 0.0
+
+	# Event feed in the lower left of the battle area.
+	feed.anchor_top = 1.0
+	feed.anchor_bottom = 1.0
+	feed.offset_left = 16
+	feed.offset_bottom = -14
+	feed.offset_top = -14
+	feed.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	feed.custom_minimum_size.x = 560
+	feed.add_theme_constant_override("separation", 2)
+	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(feed)
+
+	# Level-up toast.
+	toast.anchor_left = 0.0
+	toast.anchor_right = 1.0
+	toast.offset_right = -PANEL_WIDTH
+	toast.anchor_top = 0.3
+	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast.add_theme_font_size_override("font_size", 40)
+	toast.add_theme_color_override("font_color", Color("ffd84a"))
+	toast.add_theme_constant_override("outline_size", 10)
+	toast.add_theme_color_override("font_outline_color", Color("2a1500"))
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.modulate.a = 0.0
+	layer.add_child(toast)
 
 	var y := 56
 	for l in [banner, banner2]:
@@ -260,8 +336,12 @@ func _build_ui() -> void:
 	var buttons := HBoxContainer.new()
 	for spec in [["Gear (I)", "inventory"], ["Passives (P)", "tree"], ["Skills (K)", "skills"]]:
 		var b := tree_button if spec[1] == "tree" else Button.new()
+		if spec[1] == "inventory":
+			gear_button = b
 		b.text = spec[0]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.custom_minimum_size.x = 60
 		b.pressed.connect(_toggle.bind(spec[1]))
 		buttons.add_child(b)
 	col.add_child(buttons)
@@ -283,6 +363,9 @@ func _build_ui() -> void:
 		profile.set_zone(zone_ids[i])
 		start_run())
 	zone_picker.clip_text = true
+	zone_picker.fit_to_longest_item = false
+	loot_picker.clip_text = true
+	loot_picker.fit_to_longest_item = false
 	col.add_child(_row("Zone", zone_picker))
 	push_box.text = "Push to the next zone after a clear"
 	push_box.button_pressed = profile.d["push_forward"]
@@ -290,6 +373,12 @@ func _build_ui() -> void:
 		profile.d["push_forward"] = on
 		profile.save())
 	col.add_child(push_box)
+	for f in Profile.LOOT_FILTERS:
+		loot_picker.add_item(Profile.LOOT_FILTERS[f])
+	loot_picker.select(Profile.LOOT_FILTERS.keys().find(profile.loot_filter()))
+	loot_picker.item_selected.connect(func(i): profile.set_loot_filter(Profile.LOOT_FILTERS.keys()[i]))
+	loot_picker.tooltip_text = "What to do with items that drop. Items you don't keep are salvaged automatically."
+	col.add_child(_row("Loot", loot_picker))
 
 	var speeds := HBoxContainer.new()
 	var speed_label := Label.new()
@@ -368,6 +457,7 @@ func _build_ui() -> void:
 		w.build_changed.connect(_on_build_changed)
 		layer.add_child(w)
 		windows[spec[0]] = w
+	_build_summary_card(layer)
 	layer.add_child(tip)
 	_update_level()
 
@@ -440,10 +530,16 @@ func _update_level() -> void:
 	var free := profile.passive_points_free()
 	tree_button.text = "Passives (P)" + (" +%d" % free if free > 0 else "")
 	tree_button.add_theme_color_override("font_color", Color("9be07a") if free > 0 else Color("e8e0d0"))
+	if gear_button != null:
+		var fresh := profile.new_item_count()
+		var ups := profile.upgrade_item_count()
+		gear_button.text = "Gear (I)" + (" ▲%d" % ups if ups > 0 else (" +%d" % fresh if fresh > 0 else ""))
+		gear_button.add_theme_color_override("font_color", Color("7ee07a") if ups > 0 else (Color("f0d050") if fresh > 0 else Color("e8e0d0")))
 
 
 func _rebuild_skill_rows() -> void:
 	for c in skill_box.get_children():
+		skill_box.remove_child(c)
 		c.queue_free()
 	for s in build.skills:
 		var row := VBoxContainer.new()
@@ -498,3 +594,205 @@ func _update_history() -> void:
 		var outcome := "[color=#9be07a]Cleared[/color]" if r["cleared"] else ("[color=#ff5544]Died[/color]" if r["died"] else "[color=#e8c547]Timeout[/color]")
 		lines.append("%s %s  %s  %d kills" % [outcome, data.zones[r["zone"]]["name"].trim_prefix("The "), _clock(r["time"]), r["kills"]])
 	history_label.text = "\n".join(lines)
+
+
+# --- Feedback -----------------------------------------------------------------
+
+func _apply_shake() -> void:
+	var amount := world.shake
+	camera.offset = Vector2(PANEL_WIDTH / 2.0 / ZOOM, 0) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * amount / ZOOM
+
+
+## Called every frame during a run: low-life vignette, live level-ups,
+## rare and boss announcements, and the drop feed.
+func _live_feedback() -> void:
+	var pl := sim.player
+	var frac := pl.life / maxf(1.0, pl.max_life)
+	var target := 0.0
+	if pl.is_alive() and frac < 0.4:
+		target = (0.4 - frac) / 0.4 * (0.75 + 0.25 * sin(Time.get_ticks_msec() / 160.0))
+	hurt_vignette.modulate.a = lerpf(hurt_vignette.modulate.a, target, 0.2)
+
+	# XP fills live; the level itself is saved when the run ends.
+	var need := Profile.xp_to_next(profile.level())
+	var have := float(profile.d["xp"]) + sim.xp
+	var lvl := profile.level()
+	var levels := 0
+	while lvl < Profile.MAX_LEVEL and have >= Profile.xp_to_next(lvl):
+		have -= Profile.xp_to_next(lvl)
+		lvl += 1
+		levels += 1
+	if levels > live_levels:
+		live_levels = levels
+		_level_up_feedback(lvl)
+	if lvl < Profile.MAX_LEVEL:
+		need = Profile.xp_to_next(lvl)
+		xp_bar.max_value = need
+		xp_bar.value = have
+		xp_text.text = "XP %d / %d" % [roundi(have), roundi(need)]
+
+	for ev in sim.events:
+		if ev["type"] == "loot":
+			if ev["rarity"] == "gem":
+				_feed("[color=#3fd0a0]◆ Support gem: %s[/color]" % ev["name"])
+			else:
+				var j := _judge_item(ev["item"])
+				var color: String = TextFormat.RARITY_COLORS.get(ev["rarity"], "#ffffff")
+				var slot: String = TextFormat.SLOT_NAMES.get(ev["item"]["slot"], "")
+				var tail := ""
+				if j["upgrade"]:
+					tail = "  [color=#7ee07a][b]▲ UPGRADE[/b] %s[/color]" % j["text"]
+				elif profile.keeps(ev["item"], false):
+					tail = "  [color=#9a8c78]%s[/color]" % j["text"]
+				else:
+					tail = "  [color=#6a5e50](will be salvaged)[/color]"
+				_feed("[color=%s]◆ %s[/color] [color=#9a8c78]%s[/color]%s" % [color, ev["name"], slot, tail])
+		elif ev["type"] == "kill" and ev["rarity"] in ["rare", "boss"]:
+			_feed("[color=%s]✝ %s slain[/color]" % ["#e0402f" if ev["rarity"] == "boss" else "#e8c547", ev["fighter"].name])
+	for e in sim.enemies:
+		if e.aggro and e.is_alive() and e.rarity in ["rare", "boss"] and not announced.has(e):
+			announced[e] = true
+			if e.rarity == "boss":
+				_feed("[color=#e0402f][b]☠ %s awakens![/b][/color]" % e.name)
+				_show_banner("%s" % e.name, Color("e0402f"), "Boss fight")
+			else:
+				var mod: String = sim.data.rarities["rare_mods"][e.rare_mod]["name"] if e.rare_mod != "" else ""
+				_feed("[color=#e8c547]Rare monster: %s[/color] [color=#9a8c78]%s[/color]" % [e.name, mod])
+
+
+## How a dropped item compares with the current gear, cached per item.
+func _judge_item(item: Dictionary) -> Dictionary:
+	var key := str(item.hash())
+	if judge_cache.has(key):
+		return judge_cache[key]
+	var ev := profile.evaluate_item(item, build)
+	var parts: Array[String] = []
+	if absf(ev["dps_pct"]) >= 1.0:
+		parts.append("%+d%% DPS" % roundi(ev["dps_pct"]))
+	if absf(ev["life_pct"]) >= 1.0:
+		parts.append("%+d%% Life" % roundi(ev["life_pct"]))
+	var text := ", ".join(parts)
+	if text == "":
+		text = "better defences" if ev["upgrade"] else "no gain"
+	var out := {"upgrade": ev["upgrade"], "text": text}
+	judge_cache[key] = out
+	return out
+
+
+func _feed(bbcode: String) -> void:
+	var line := RichTextLabel.new()
+	line.bbcode_enabled = true
+	line.fit_content = true
+	line.scroll_active = false
+	line.autowrap_mode = TextServer.AUTOWRAP_OFF
+	line.custom_minimum_size.x = 560
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("outline_size", 5)
+	line.add_theme_color_override("font_outline_color", Color.BLACK)
+	line.add_theme_font_size_override("normal_font_size", 15)
+	line.add_theme_font_size_override("bold_font_size", 15)
+	line.text = bbcode
+	feed.add_child(line)
+	while feed.get_child_count() > FEED_MAX:
+		var old := feed.get_child(0)
+		feed.remove_child(old)
+		old.queue_free()
+	var tw := line.create_tween()
+	tw.tween_interval(9.0)
+	tw.tween_property(line, "modulate:a", 0.0, 1.5)
+	tw.tween_callback(func():
+		if is_instance_valid(line) and line.get_parent() == feed:
+			feed.remove_child(line)
+			line.queue_free())
+
+
+func _level_up_feedback(new_level: int = -1) -> void:
+	if new_level < 0:
+		new_level = profile.level()
+	world.celebrate(Color("ffd84a"))
+	toast.text = "LEVEL %d" % new_level
+	toast.modulate.a = 1.0
+	toast.scale = Vector2.ONE
+	var tw := create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_property(toast, "modulate:a", 0.0, 0.8)
+	var unlocks: Array[String] = ["+1 passive point"]
+	for id in data.skills:
+		if int(data.skills[id].get("unlock_level", 1)) == new_level:
+			unlocks.append("new skill: %s" % data.skills[id]["name"])
+	if new_level % 8 == 0:
+		unlocks.append("+1 behavior rule slot")
+	_feed("[color=#ffd84a][b]Level %d![/b][/color] [color=#e8d9b0]%s[/color]" % [new_level, ", ".join(unlocks)])
+
+
+func _build_summary_card(layer: CanvasLayer) -> void:
+	summary_card.anchor_left = 0.5
+	summary_card.anchor_right = 0.5
+	summary_card.anchor_top = 0.0
+	summary_card.anchor_bottom = 0.0
+	summary_card.offset_left = -PANEL_WIDTH / 2.0 - 230
+	summary_card.offset_right = -PANEL_WIDTH / 2.0 + 230
+	summary_card.offset_top = 140
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.06, 0.045, 0.04, 0.93)
+	style.border_color = Color("6a5038")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(16)
+	summary_card.add_theme_stylebox_override("panel", style)
+	summary_text.bbcode_enabled = true
+	summary_text.fit_content = true
+	summary_text.scroll_active = false
+	summary_text.custom_minimum_size.x = 428
+	summary_text.add_theme_font_size_override("normal_font_size", 15)
+	summary_text.add_theme_font_size_override("bold_font_size", 15)
+	summary_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	summary_card.add_child(summary_text)
+	summary_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	summary_card.hide()
+	layer.add_child(summary_card)
+
+
+func _show_summary(r: Dictionary, summary: Dictionary) -> void:
+	var lines: Array[String] = []
+	if r["cleared"]:
+		lines.append("[font_size=24][color=#9be07a]Zone cleared[/color][/font_size]")
+	elif r["died"]:
+		lines.append("[font_size=24][color=#ff5544]Slain[/color][/font_size]  [color=#9a8c78]by %s[/color]" % r["killer"])
+	else:
+		lines.append("[font_size=24][color=#e8c547]Out of time[/color][/font_size]")
+	lines.append("[color=#9a8c78]%s  ·  %s  ·  %d kills  ·  +%d XP[/color]" % [data.zones[r["zone"]]["name"], _clock(r["time"]), r["kills"], roundi(r["xp"])])
+	if summary["levels"] > 0:
+		lines.append("[color=#ffd84a][b]Level up![/b] You are now level %d. Spend your passive points (P).[/color]" % profile.level())
+	var found: Array = summary["found"]
+	found.sort_custom(func(a, b): return a["eval"]["score"] > b["eval"]["score"])
+	if found.is_empty() and summary["gems"].is_empty():
+		lines.append("[color=#6a5e50]No loot this time.[/color]")
+	else:
+		lines.append("")
+		lines.append("[color=#e8d9b0]Loot[/color]")
+		for f in found.slice(0, 6):
+			var item: Dictionary = f["item"]
+			var j := _judge_item(item)
+			var tag := ""
+			if f["eval"]["upgrade"]:
+				tag = "[color=#7ee07a]▲ upgrade, %s[/color]" % j["text"]
+			elif not f["kept"]:
+				tag = "[color=#6a5e50]salvaged[/color]"
+			else:
+				tag = "[color=#9a8c78]%s[/color]" % j["text"]
+			lines.append("  %s [color=#9a8c78]%s[/color]  %s" % [TextFormat.item_name(item), TextFormat.SLOT_NAMES.get(item["slot"], ""), tag])
+		if found.size() > 6:
+			lines.append("  [color=#9a8c78]and %d more[/color]" % (found.size() - 6))
+		for g in summary["gems"]:
+			lines.append("  [color=#3fd0a0]%s[/color] [color=#9a8c78]support gem[/color]" % data.supports[g]["name"])
+	if summary["upgrades"] > 0:
+		lines.append("")
+		lines.append("[color=#7ee07a]Open Gear (I) to equip your upgrades.[/color]")
+	if summary["unlocked"] != "":
+		lines.append("[color=#9be07a]Unlocked: %s[/color]" % data.zones[summary["unlocked"]]["name"])
+	summary_text.text = "\n".join(lines)
+	summary_card.modulate.a = 0.0
+	summary_card.show()
+	var tw := create_tween()
+	tw.tween_property(summary_card, "modulate:a", 1.0, 0.25)

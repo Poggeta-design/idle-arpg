@@ -1,8 +1,17 @@
 class_name BattleWorld
 extends Node2D
-## Draws the simulation: ground, monsters, the character, skill effects and
-## damage numbers. Everything is simple shapes for now; real art replaces the
-## draw calls later without touching the simulation.
+## Draws the simulation with pixel-art sprites: a dark tiled zone lit by
+## torches, the character and monsters with simple animation, skill effects,
+## particles, loot on the ground and floating numbers. The simulation itself
+## never touches any of this.
+##
+## Drawing happens on child layers, bottom to top:
+##   ground   floor tiles and decals (drawn once per run)
+##   lights   additive glows: torches, the character's light, fire, loot beams
+##   things   corpses, props, loot, monsters and the character, sorted by depth
+##   fx       skill effects and particles
+##   glow     additive effects on top (bolts, novas, sparks)
+##   text     names, loot labels and damage numbers
 
 const PX := 32.0  # pixels per simulation unit
 
@@ -13,36 +22,72 @@ const TYPE_COLORS := {
 	"lightning": Color("fff27a"),
 	"chaos": Color("b45cff"),
 }
-const MONSTER_COLORS := {
-	"grave_rat": Color("6b5a4a"),
-	"ghoul": Color("6f7f5a"),
-	"bone_archer": Color("bdb39a"),
-	"ash_cultist": Color("8a3b2a"),
-	"drowned_one": Color("3f6a74"),
-	"gravekeeper": Color("5d5348"),
-	"hollow_bishop": Color("7a2d3a"),
-}
 const RARITY_OUTLINE := {
-	"normal": Color(0, 0, 0, 0.8),
+	"normal": Color(0, 0, 0, 0.0),
 	"magic": Color("6a8cff"),
 	"rare": Color("e8c547"),
 	"boss": Color("e0402f"),
 }
+const RARITY_SCALE := {"normal": 1.0, "magic": 1.12, "rare": 1.32, "boss": 2.0}
 const RARITY_RADIUS := {"normal": 0.35, "magic": 0.42, "rare": 0.52, "boss": 0.95}
+const DROP_LIFE := 12.0
+## Some zones have their own decor props.
+const ZONE_PROPS := {
+	"ashen_road": ["column_0", "column_1", "statue_wraith"],
+	"rat_warrens": ["column_2", "column_1"],
+	"drowned_chapel": ["tree_0", "tree_1", "column_0"],
+	"gallows_hill": ["statue_evil", "column_1", "tree_2"],
+	"bone_orchard": ["tree_2", "tree_1", "sarcophagus"],
+	"cinder_crypt": ["sarcophagus", "statue_evil", "column_2"],
+	"weeping_marsh": ["tree_0", "tree_1", "tree_2"],
+	"cathedral_of_ash": ["column_0", "column_1", "statue_wraith", "sarcophagus"],
+	"the_ossuary": ["sarcophagus", "statue_evil", "column_2"],
+}
 
 var sim: CombatSim
 var prev := {}
 var alpha := 1.0
+var clock := 0.0
 var effects: Array = []
 var floaters: Array = []
 var corpses: Array = []
 var drops: Array = []
-var decor: Array = []
+var particles: Array = []
+var props: Array = []
+var torches: Array = []
+var decals: Array = []
+## Per-fighter animation state: lunge timer and direction, facing.
+var anim := {}
+## Screen shake in pixels; the battle screen reads it for the camera.
+var shake := 0.0
+## Optional: returns {"upgrade": bool, "text": String} for a dropped item.
+var judge_item: Callable
 var font: Font
+
+var ground := Node2D.new()
+var lights := Node2D.new()
+var things := Node2D.new()
+var fx := Node2D.new()
+var glow_layer := Node2D.new()
+var text_layer := Node2D.new()
 
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	lights.material = add
+	glow_layer.material = add
+	for layer in [ground, lights, things, fx, glow_layer, text_layer]:
+		add_child(layer)
+	text_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ground.draw.connect(_draw_ground)
+	lights.draw.connect(_draw_lights)
+	things.draw.connect(_draw_things)
+	fx.draw.connect(_draw_fx)
+	glow_layer.draw.connect(_draw_glow)
+	text_layer.draw.connect(_draw_text)
 
 
 func setup(p_sim: CombatSim) -> void:
@@ -52,9 +97,18 @@ func setup(p_sim: CombatSim) -> void:
 	floaters.clear()
 	corpses.clear()
 	drops.clear()
+	particles.clear()
+	anim.clear()
+	shake = 0.0
 	snapshot()
-	_make_decor()
-	queue_redraw()
+	_make_scenery()
+	ground.queue_redraw()
+	_redraw()
+
+
+func _redraw() -> void:
+	for layer in [lights, things, fx, glow_layer, text_layer]:
+		layer.queue_redraw()
 
 
 ## Remembers where everything was before the next tick, for smooth movement.
@@ -74,17 +128,25 @@ func zone_length() -> float:
 	return spacing * (int(sim.zone["packs"]) + 2) + 8.0
 
 
-func _make_decor() -> void:
-	decor.clear()
+func _make_scenery() -> void:
+	props.clear()
+	torches.clear()
+	decals.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sim.seed_value * 7919
 	var length := zone_length()
-	for i in int(length * 1.6):
-		var kind := rng.randi() % 5
-		var y := rng.randf_range(-16.0, 16.0)
-		if absf(y) < 7.5 and kind != 4:
-			y = signf(y + 0.01) * rng.randf_range(7.5, 16.0)
-		decor.append({"kind": kind, "pos": Vector2(rng.randf_range(-12.0, length + 12.0), y) * PX, "size": rng.randf_range(0.7, 1.3), "rot": rng.randf_range(-0.3, 0.3)})
+	var names: Array = ZONE_PROPS.get(sim.zone_id, ZONE_PROPS["ashen_road"])
+	for i in int(length * 0.35):
+		var y := rng.randf_range(7.0, 15.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+		props.append({"tex": Art.decor(names[rng.randi() % names.size()]), "pos": Vector2(rng.randf_range(-10.0, length + 10.0), y) * PX, "flip": rng.randf() < 0.5})
+	var x := -6.0
+	while x < length + 10.0:
+		for side in [-1.0, 1.0]:
+			torches.append({"pos": Vector2(x + rng.randf_range(-1.5, 1.5), side * rng.randf_range(5.5, 6.5)) * PX, "phase": rng.randf() * TAU})
+		x += rng.randf_range(8.0, 12.0)
+	for i in int(length * 0.5):
+		var kind := "blood_%d" % (rng.randi() % 5)
+		decals.append({"tex": Art.decor(kind), "pos": Vector2(rng.randf_range(-10.0, length + 10.0), rng.randf_range(-9.0, 9.0)) * PX, "alpha": rng.randf_range(0.25, 0.6)})
 
 
 # --- Events from the simulation -------------------------------------------
@@ -95,48 +157,129 @@ func on_events(events: Array) -> void:
 			"skill":
 				_skill_effect(ev)
 			"kill":
-				corpses.append({"pos": ev["pos"] * PX, "rarity": ev["rarity"], "color": MONSTER_COLORS.get(ev["fighter"].monster_id, Color.GRAY), "radius": RARITY_RADIUS[ev["rarity"]] * PX, "t": 0.0})
-				effects.append({"kind": "burst", "pos": ev["pos"] * PX, "color": Color("8a1c1c"), "t": 0.0, "dur": 0.45, "radius": RARITY_RADIUS[ev["rarity"]] * PX * 2.2})
+				var f: Fighter = ev["fighter"]
+				var p: Vector2 = ev["pos"] * PX
+				corpses.append({"fighter": f, "pos": p, "t": 0.0, "flip": _anim(f)["flip"]})
+				_blood(p, 10 if f.rarity == "normal" else 22)
 				if ev["rarity"] in ["rare", "boss"]:
-					effects.append({"kind": "pillar", "pos": ev["pos"] * PX, "color": RARITY_OUTLINE[ev["rarity"]], "t": 0.0, "dur": 2.5})
+					effects.append({"kind": "pillar", "pos": p, "color": RARITY_OUTLINE[ev["rarity"]], "t": 0.0, "dur": 2.5})
+					_add_shake(10.0 if ev["rarity"] == "boss" else 5.0)
+					_burst(p, RARITY_OUTLINE[ev["rarity"]], 30, 160.0, true)
 			"monster_hit":
+				var m := _anim(ev.get("by", null))
 				var c: Color = TYPE_COLORS.get(ev["damage_type"], Color.WHITE)
 				if ev["ranged"]:
 					effects.append({"kind": "shot", "from": ev["from"] * PX, "to": ev["to"] * PX, "color": c, "t": 0.0, "dur": 0.25})
 				else:
 					effects.append({"kind": "claw", "pos": ev["to"] * PX, "dir": (ev["to"] - ev["from"]).normalized(), "color": Color("c23b2b"), "t": 0.0, "dur": 0.2})
-				_floater(ev["to"] * PX + Vector2(0, -24), "-%d" % roundi(ev["amount"]), Color("ff5544"), false)
+					m["lunge"] = 0.25
+					m["dir"] = (ev["to"] - ev["from"]).normalized()
+				_floater(ev["to"] * PX + Vector2(0, -30), "-%d" % roundi(ev["amount"]), Color("ff5544"), false)
+				if ev["amount"] > sim.player.max_life * 0.12:
+					_add_shake(4.0 + 10.0 * ev["amount"] / sim.player.max_life)
+			"block":
+				_floater(ev["to"] * PX + Vector2(0, -30), "Blocked", Color("9fc4ff"), false)
+				_burst(ev["to"] * PX + (ev["from"] - ev["to"]).normalized() * 10.0, Color("cfe0ff"), 8, 90.0, true)
+			"explode":
+				var p: Vector2 = ev["pos"] * PX
+				effects.append({"kind": "nova", "pos": p, "color": TYPE_COLORS["fire"], "t": 0.0, "dur": 0.4, "radius": ev["radius"] * PX})
+				_burst(p, TYPE_COLORS["fire"], 26, 150.0, true)
+				_add_shake(3.0)
+				for h in ev["hits"]:
+					_floater(h["pos"] * PX + Vector2(randf_range(-10, 10), -26), str(roundi(h["amount"])), TYPE_COLORS["fire"], false)
 			"loot":
-				drops.append({"pos": ev["pos"] * PX, "rarity": ev["rarity"], "name": ev["name"], "t": 0.0})
+				var info := {}
+				if ev.has("item") and judge_item.is_valid():
+					info = judge_item.call(ev["item"])
+				var slot: String = ev["item"]["slot"] if ev.has("item") else "gem"
+				drops.append({"pos": ev["pos"] * PX, "rarity": ev["rarity"], "name": ev["name"], "t": 0.0, "slot": slot, "upgrade": info.get("upgrade", false), "note": info.get("text", "")})
+				_burst(ev["pos"] * PX, Color(TextFormat.RARITY_COLORS.get(ev["rarity"], "#ffffff")), 14, 120.0, true)
 			"flask":
 				effects.append({"kind": "ring", "pos": sim.player.pos * PX, "color": Color("d04050"), "t": 0.0, "dur": 0.6, "radius": 40.0})
+				_burst(sim.player.pos * PX, Color("ff5060"), 12, 70.0, true)
 
 
 func _skill_effect(ev: Dictionary) -> void:
 	var c: Color = TYPE_COLORS.get(ev["damage_type"], Color.WHITE)
 	var from: Vector2 = ev["from"] * PX
 	var radius: float = ev["radius"] * PX
+	var me := _anim(sim.player)
+	if not ev["primaries"].is_empty():
+		me["dir"] = (ev["primaries"][0] * PX - from).normalized()
+	me["lunge"] = 0.2
 	match String(ev["delivery"]):
 		"nova":
-			effects.append({"kind": "nova", "pos": from, "color": c, "t": 0.0, "dur": 0.35, "radius": radius})
+			effects.append({"kind": "nova", "pos": from, "color": c, "t": 0.0, "dur": 0.4, "radius": radius})
+			_burst(from, c, 24, radius * 2.2, true)
 		"melee":
 			for p in ev["primaries"]:
 				var to: Vector2 = p * PX
 				effects.append({"kind": "slash", "pos": to, "dir": (to - from).normalized(), "color": c, "t": 0.0, "dur": 0.22, "radius": maxf(radius, 0.9 * PX)})
 		"projectile":
 			for p in ev["primaries"]:
-				effects.append({"kind": "bolt", "from": from, "to": p * PX, "color": c, "t": 0.0, "dur": 0.3, "radius": radius, "jagged": ev["damage_type"] == "lightning"})
+				effects.append({"kind": "bolt", "from": from, "to": p * PX, "color": c, "t": 0.0, "dur": 0.3, "radius": radius, "jagged": ev["damage_type"] == "lightning", "burst": false})
+	if ev["crit"]:
+		_add_shake(3.0)
 	for h in ev["hits"]:
-		_floater(h["pos"] * PX + Vector2(randf_range(-10, 10), -20), str(roundi(h["amount"])), Color("ffd84a") if ev["crit"] else c.lerp(Color.WHITE, 0.4), ev["crit"])
+		var hp: Vector2 = h["pos"] * PX
+		if h.get("culled", false):
+			_floater(hp + Vector2(0, -40), "CULLED", Color("ff3030"), true)
+			_blood(hp, 16)
+		_floater(hp + Vector2(randf_range(-10, 10), -26), str(roundi(h["amount"])), Color("ffd84a") if ev["crit"] else c.lerp(Color.WHITE, 0.4), ev["crit"])
+		if ev["delivery"] == "melee":
+			_blood(hp, 4)
+		if h.get("ignite", false):
+			_burst(hp, TYPE_COLORS["fire"], 6, 60.0, true)
+		if h.get("shock", false):
+			_burst(hp, TYPE_COLORS["lightning"], 6, 90.0, true)
+		if h.get("chill", false):
+			_burst(hp, TYPE_COLORS["cold"], 6, 50.0, true)
 
 
 func _floater(pos: Vector2, text: String, color: Color, big: bool) -> void:
-	floaters.append({"pos": pos, "text": text, "color": color, "big": big, "t": 0.0, "dur": 0.9 if big else 0.7})
+	floaters.append({"pos": pos, "text": text, "color": color, "big": big, "t": 0.0, "dur": 1.0 if big else 0.75})
+
+
+## Shows a big golden effect on the character (level up and the like).
+func celebrate(color: Color) -> void:
+	var p := sim.player.pos * PX
+	effects.append({"kind": "pillar", "pos": p, "color": color, "t": 0.0, "dur": 2.0})
+	effects.append({"kind": "ring", "pos": p, "color": color, "t": 0.0, "dur": 0.9, "radius": 70.0})
+	_burst(p, color, 40, 180.0, true)
+
+
+func _add_shake(amount: float) -> void:
+	shake = minf(16.0, maxf(shake, amount))
+
+
+func _anim(f) -> Dictionary:
+	if f == null:
+		return {"lunge": 0.0, "dir": Vector2.ZERO, "flip": false}
+	if not anim.has(f):
+		anim[f] = {"lunge": 0.0, "dir": Vector2.RIGHT, "flip": false, "phase": randf() * TAU}
+	return anim[f]
+
+
+# --- Particles ----------------------------------------------------------------
+
+func _burst(pos: Vector2, color: Color, count: int, speed: float, additive: bool) -> void:
+	for i in count:
+		var a := randf() * TAU
+		var v := Vector2(cos(a), sin(a)) * randf_range(0.3, 1.0) * speed
+		particles.append({"pos": pos, "vel": v + Vector2(0, -speed * 0.3), "t": 0.0, "dur": randf_range(0.35, 0.8), "color": color, "size": randf_range(1.5, 3.5), "add": additive, "grav": 140.0})
+
+
+func _blood(pos: Vector2, count: int) -> void:
+	for i in count:
+		var a := randf() * TAU
+		var v := Vector2(cos(a), sin(a) * 0.6) * randf_range(30.0, 110.0)
+		particles.append({"pos": pos + Vector2(0, -8), "vel": v + Vector2(0, -60), "t": 0.0, "dur": randf_range(0.4, 0.7), "color": Color("8a1010"), "size": randf_range(1.5, 3.0), "add": false, "grav": 300.0})
 
 
 ## Ages effects. `delta` is in game seconds, so effects speed up with the game.
 func advance(delta: float) -> void:
-	for list in [effects, floaters]:
+	clock += delta
+	for list in [effects, floaters, particles]:
 		for e in list:
 			e["t"] += delta
 		var i: int = list.size() - 1
@@ -144,214 +287,367 @@ func advance(delta: float) -> void:
 			if list[i]["t"] >= list[i]["dur"]:
 				list.remove_at(i)
 			i -= 1
+	for p in particles:
+		p["vel"].y += p["grav"] * delta
+		p["pos"] += p["vel"] * delta
 	for c in corpses:
 		c["t"] += delta
 	for dr in drops:
 		dr["t"] += delta
-	drops = drops.filter(func(dr): return dr["t"] < 6.0)
+	drops = drops.filter(func(dr): return dr["upgrade"] or dr["t"] < DROP_LIFE)
+	for a in anim.values():
+		a["lunge"] = maxf(0.0, a["lunge"] - delta)
 	sim.player.hit_flash = maxf(0.0, sim.player.hit_flash - delta)
 	for e in sim.enemies:
 		e.hit_flash = maxf(0.0, e.hit_flash - delta)
-	queue_redraw()
+		# Ailment sparks and flames.
+		if e.is_alive():
+			if e.burn_timer > 0.0 and randf() < delta * 14.0:
+				particles.append({"pos": e.pos * PX + Vector2(randf_range(-8, 8), randf_range(-14, 2)), "vel": Vector2(randf_range(-10, 10), -50), "t": 0.0, "dur": 0.5, "color": Color("ff8a2a"), "size": randf_range(2, 3.5), "add": true, "grav": -30.0})
+			if e.shock_timer > 0.0 and randf() < delta * 6.0:
+				_burst(e.pos * PX + Vector2(0, -10), TYPE_COLORS["lightning"], 3, 70.0, true)
+	shake = maxf(0.0, shake - delta * 30.0)
+	_redraw()
 
 
-# --- Drawing ----------------------------------------------------------------
+# --- Drawing ------------------------------------------------------------------
 
-func _draw() -> void:
+func _draw_ground() -> void:
 	if sim == null:
 		return
-	var length := zone_length() * PX
-	# The road through the zone.
-	draw_rect(Rect2(Vector2(-12 * PX, -7.5 * PX), Vector2(length + 24 * PX, 15 * PX)), Color("2a221c"))
-	draw_rect(Rect2(Vector2(-12 * PX, -3.0 * PX), Vector2(length + 24 * PX, 6 * PX)), Color("332920"))
-	for d in decor:
-		_draw_decor(d)
-	for c in corpses:
-		_draw_corpse(c)
+	var tiles := Art.floors(sim.zone_id)
+	var length := int(zone_length())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sim.seed_value * 31
+	for gx in range(-14, length + 14):
+		for gy in range(-17, 17):
+			var dist := absf(gy + 0.5)
+			var light := lerpf(0.78, 0.22, clampf((dist - 3.0) / 13.0, 0.0, 1.0))
+			if tiles.is_empty():
+				ground.draw_rect(Rect2(gx * PX, gy * PX, PX, PX), Color("2a221c") * light)
+				continue
+			var t: Texture2D = tiles[rng.randi() % tiles.size()]
+			ground.draw_texture_rect(t, Rect2(gx * PX, gy * PX, PX, PX), false, Color(light, light * 0.95, light * 0.92))
+	for d in decals:
+		if d["tex"] != null:
+			ground.draw_texture(d["tex"], d["pos"] - Vector2(16, 16), Color(0.7, 0.7, 0.7, d["alpha"]))
+
+
+func _draw_lights() -> void:
+	if sim == null:
+		return
+	# The character carries a dim light.
+	_light(screen_pos(sim.player), 360.0, Color(0.5, 0.4, 0.28))
+	for t in torches:
+		var flicker := 0.85 + 0.15 * sin(clock * 9.0 + t["phase"]) * sin(clock * 5.3 + t["phase"] * 2.0)
+		_light(t["pos"] + Vector2(0, -10), 190.0 * flicker, Color(0.55, 0.32, 0.12) * flicker)
+	for e in sim.enemies:
+		if not e.is_alive():
+			continue
+		var p := screen_pos(e)
+		if e.burn_timer > 0.0:
+			_light(p, 90.0, Color(0.7, 0.3, 0.05))
+		if e.rarity in ["rare", "boss"]:
+			_light(p, 70.0 * RARITY_SCALE[e.rarity], RARITY_OUTLINE[e.rarity] * 0.35)
 	for dr in drops:
-		_draw_drop(dr)
+		var col := Color(TextFormat.RARITY_COLORS.get(dr["rarity"], "#ffffff"))
+		var fade := _drop_fade(dr)
+		_light(dr["pos"], 70.0 if dr["upgrade"] else 45.0, col * 0.5 * fade)
+	for fxd in effects:
+		if fxd["kind"] == "bolt":
+			var k: float = fxd["t"] / fxd["dur"]
+			var travel := clampf(k / 0.45, 0.0, 1.0)
+			_light(fxd["from"].lerp(fxd["to"], travel), 120.0, fxd["color"] * 0.45 * (1.0 - k * 0.5))
+		elif fxd["kind"] == "nova":
+			var k: float = fxd["t"] / fxd["dur"]
+			_light(fxd["pos"], fxd["radius"] * 2.4, fxd["color"] * 0.4 * (1.0 - k))
+
+
+func _light(pos: Vector2, size: float, col: Color) -> void:
+	lights.draw_texture_rect(Art.glow(), Rect2(pos - Vector2(size, size) / 2.0, Vector2(size, size)), false, col)
+
+
+func _draw_things() -> void:
+	if sim == null:
+		return
+	var items: Array = []
+	for pr in props:
+		items.append({"y": pr["pos"].y, "kind": "prop", "ref": pr})
+	for t in torches:
+		items.append({"y": t["pos"].y, "kind": "torch", "ref": t})
+	for c in corpses:
+		items.append({"y": c["pos"].y - 20.0, "kind": "corpse", "ref": c})
+	for dr in drops:
+		items.append({"y": dr["pos"].y - 10.0, "kind": "drop", "ref": dr})
 	for e in sim.enemies:
 		if e.is_alive():
-			_draw_monster(e)
-	_draw_player()
-	for fx in effects:
-		_draw_effect(fx)
-	for f in floaters:
-		var k: float = f["t"] / f["dur"]
-		var size := 22 if f["big"] else 15
-		var col: Color = f["color"]
-		col.a = 1.0 - k * k
-		var p: Vector2 = f["pos"] + Vector2(0, -36.0 * k)
-		var text: String = f["text"] + ("!" if f["big"] else "")
-		draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_CENTER, -1, size, 4, Color(0, 0, 0, col.a))
-		draw_string(font, p, text, HORIZONTAL_ALIGNMENT_CENTER, -1, size, col)
+			items.append({"y": screen_pos(e).y, "kind": "monster", "ref": e})
+	items.append({"y": screen_pos(sim.player).y, "kind": "player", "ref": sim.player})
+	items.sort_custom(func(a, b): return a["y"] < b["y"])
+	for it in items:
+		match it["kind"]:
+			"prop":
+				var pr: Dictionary = it["ref"]
+				if pr["tex"] != null:
+					things.draw_set_transform(pr["pos"], 0.0, Vector2(-1.5 if pr["flip"] else 1.5, 1.5))
+					things.draw_texture(pr["tex"], Vector2(-16, -28), Color(0.55, 0.5, 0.48))
+					things.draw_set_transform_matrix(Transform2D.IDENTITY)
+			"torch":
+				var frame := 1 + int(clock * 8.0 + it["ref"]["phase"] * 3.0) % 4
+				var tt := Art.decor("torch_%d" % frame)
+				if tt != null:
+					things.draw_texture(tt, it["ref"]["pos"] - Vector2(16, 28))
+			"corpse":
+				_draw_corpse(it["ref"])
+			"drop":
+				_draw_drop(it["ref"])
+			"monster":
+				_draw_fighter(it["ref"], Art.monster(it["ref"].monster_id), RARITY_SCALE[it["ref"].rarity])
+			"player":
+				_draw_fighter(sim.player, Art.hero(), 1.25)
 
 
-func _draw_decor(d: Dictionary) -> void:
-	var p: Vector2 = d["pos"]
-	var s: float = d["size"]
-	match d["kind"]:
-		0:  # gravestone
-			draw_rect(Rect2(p + Vector2(-8, -14) * s, Vector2(16, 18) * s), Color("4a4440"))
-			draw_circle(p + Vector2(0, -14) * s, 8 * s, Color("4a4440"))
-			draw_line(p + Vector2(-4, -12) * s, p + Vector2(4, -12) * s, Color("2e2a27"), 2)
-		1:  # dead tree
-			var top := p + Vector2(10 * d["rot"] * 3, -60) * s
-			draw_line(p, top, Color("2b2018"), 6 * s)
-			draw_line(top.lerp(p, 0.4), top.lerp(p, 0.4) + Vector2(-20, -18) * s, Color("2b2018"), 3 * s)
-			draw_line(top.lerp(p, 0.25), top.lerp(p, 0.25) + Vector2(18, -14) * s, Color("2b2018"), 3 * s)
-		2:  # bones
-			draw_line(p + Vector2(-10, 0) * s, p + Vector2(10, 4) * s, Color("8a8270"), 3)
-			draw_line(p + Vector2(-6, 6) * s, p + Vector2(6, -4) * s, Color("8a8270"), 3)
-		3:  # dark puddle
-			draw_circle(p, 22 * s, Color("1d1916"))
-		4:  # pebbles on the road
-			draw_circle(p, 3 * s, Color("3d332a"))
+func _draw_fighter(f: Fighter, tex: Texture2D, scale: float) -> void:
+	var p := screen_pos(f)
+	var a := _anim(f)
+	var moving: bool = prev.get(f, f.pos).distance_to(f.pos) > 0.001
+	# Face whoever we're fighting.
+	var target: Vector2 = sim.player.pos if not f.is_player else _nearest_enemy_pos(f)
+	if absf(target.x - f.pos.x) > 0.05:
+		a["flip"] = target.x > f.pos.x
+	var bob := sin(clock * 3.0 + a.get("phase", 0.0)) * 1.2
+	if moving:
+		bob = -absf(sin(clock * 11.0 + a.get("phase", 0.0))) * 3.0
+	var lunge: float = a["lunge"]
+	var lunge_off: Vector2 = a["dir"] * sin(lunge / 0.25 * PI) * 7.0 if lunge > 0.0 else Vector2.ZERO
+	var base := p + lunge_off
+	# Shadow and rarity ring on the ground.
+	things.draw_set_transform(p + Vector2(0, 6 * scale), 0.0, Vector2(1.0, 0.45))
+	things.draw_circle(Vector2.ZERO, 11.0 * scale, Color(0, 0, 0, 0.45))
+	if not f.is_player and f.rarity != "normal":
+		things.draw_arc(Vector2.ZERO, 15.0 * scale, 0, TAU, 32, RARITY_OUTLINE[f.rarity], 2.5)
+	things.draw_set_transform_matrix(Transform2D.IDENTITY)
+	var col := Color(0.92, 0.9, 0.88)
+	if f.chill_timer > 0.0:
+		col = Color(0.6, 0.8, 1.35)
+	if f.burn_timer > 0.0:
+		col = col * Color(1.25, 0.85, 0.7)
+	if f.hit_flash > 0.0:
+		col = Color(2.6, 2.4, 2.4)
+	if f.is_player and not f.is_alive():
+		col = Color(0.35, 0.3, 0.3)
+	if tex != null:
+		things.draw_set_transform(base + Vector2(0, bob), 0.0, Vector2(-scale if a["flip"] else scale, scale))
+		things.draw_texture(tex, Vector2(-16, -26), col)
+		things.draw_set_transform_matrix(Transform2D.IDENTITY)
+	else:
+		things.draw_circle(base, RARITY_RADIUS[f.rarity] * PX, Color.GRAY)
+	# Health bars: always for the character, once damaged for monsters.
+	var top := base + Vector2(0, -26 * scale - 6)
+	if f.is_player:
+		var w := 44.0
+		var bar := base + Vector2(-w / 2, 10)
+		things.draw_rect(Rect2(bar, Vector2(w, 5)), Color(0, 0, 0, 0.8))
+		things.draw_rect(Rect2(bar, Vector2(w * clampf(f.life / f.max_life, 0, 1), 5)), Color("d03838"))
+		things.draw_rect(Rect2(bar + Vector2(0, 6), Vector2(w, 4)), Color(0, 0, 0, 0.8))
+		things.draw_rect(Rect2(bar + Vector2(0, 6), Vector2(w * clampf(f.mana / maxf(1.0, f.max_mana), 0, 1), 4)), Color("3a6ad8"))
+	elif f.life < f.max_life or f.rarity in ["rare", "boss"]:
+		var w := 30.0 * scale
+		things.draw_rect(Rect2(top + Vector2(-w / 2, 0), Vector2(w, 4)), Color(0, 0, 0, 0.8))
+		things.draw_rect(Rect2(top + Vector2(-w / 2, 0), Vector2(w * clampf(f.life / f.max_life, 0, 1), 4)), Color("c0302a"))
+
+
+func _nearest_enemy_pos(f: Fighter) -> Vector2:
+	var best := INF
+	var out := f.pos + Vector2.RIGHT
+	for e in sim.enemies:
+		if e.is_alive():
+			var d := f.pos.distance_squared_to(e.pos)
+			if d < best:
+				best = d
+				out = e.pos
+	return out
 
 
 func _draw_corpse(c: Dictionary) -> void:
-	var fade := clampf(1.0 - (c["t"] - 4.0) / 6.0, 0.25, 1.0)
-	var col: Color = c["color"].darkened(0.55)
-	col.a = fade
-	draw_circle(c["pos"] + Vector2(3, 4), c["radius"] * 0.9, Color(0.35, 0.05, 0.05, 0.5 * fade))
-	draw_circle(c["pos"], c["radius"] * 0.75, col)
+	var f: Fighter = c["fighter"]
+	var fade := clampf(1.0 - (c["t"] - 5.0) / 5.0, 0.0, 1.0)
+	if fade <= 0.0:
+		return
+	var tex := Art.monster(f.monster_id)
+	var scale: float = RARITY_SCALE[f.rarity]
+	var fall := clampf(c["t"] / 0.25, 0.0, 1.0)
+	var blood := Art.decor("blood_3")
+	if blood != null:
+		things.draw_texture_rect(blood, Rect2(c["pos"] - Vector2(16, 10) * scale, Vector2(32, 24) * scale), false, Color(1, 1, 1, 0.8 * fade))
+	if tex != null:
+		things.draw_set_transform(c["pos"], (PI / 2.0 if c["flip"] else -PI / 2.0) * fall, Vector2(scale, scale))
+		things.draw_texture(tex, Vector2(-16, -26), Color(0.4, 0.33, 0.3, fade))
+		things.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _drop_fade(dr: Dictionary) -> float:
+	if dr["upgrade"]:
+		return 1.0
+	return clampf((DROP_LIFE - dr["t"]) / 2.0, 0.0, 1.0)
 
 
 func _draw_drop(dr: Dictionary) -> void:
 	var col := Color(TextFormat.RARITY_COLORS.get(dr["rarity"], "#ffffff"))
-	var fade := clampf((6.0 - dr["t"]) / 1.5, 0.0, 1.0)
+	var fade := _drop_fade(dr)
 	var p: Vector2 = dr["pos"]
-	if dr["rarity"] in ["rare", "gem"]:
-		draw_rect(Rect2(p + Vector2(-3, -70), Vector2(6, 70)), Color(col, 0.35 * fade))
-	draw_rect(Rect2(p + Vector2(-5, -5), Vector2(10, 10)), Color(col, fade))
-	var label: String = dr["name"]
-	draw_string_outline(font, p + Vector2(0, -12), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 12, 4, Color(0, 0, 0, fade))
-	draw_string(font, p + Vector2(0, -12), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 12, Color(col, fade))
+	var pop := 1.0 + 0.6 * maxf(0.0, 1.0 - dr["t"] / 0.25)
+	var tex := Art.item(dr["slot"])
+	if tex != null:
+		things.draw_set_transform(p + Vector2(0, -4.0 - 2.0 * sin(clock * 3.0)), 0.0, Vector2(pop, pop) * 0.8)
+		things.draw_texture(tex, Vector2(-16, -16), Color(1, 1, 1, fade))
+		things.draw_set_transform_matrix(Transform2D.IDENTITY)
+	else:
+		things.draw_rect(Rect2(p + Vector2(-5, -5), Vector2(10, 10)), Color(col, fade))
 
 
-func _draw_monster(e: Fighter) -> void:
-	var p := screen_pos(e)
-	var r: float = RARITY_RADIUS[e.rarity] * PX
-	var body: Color = MONSTER_COLORS.get(e.monster_id, Color.GRAY)
-	if e.hit_flash > 0.0:
-		body = body.lerp(Color.WHITE, 0.6)
-	draw_circle(p + Vector2(0, r * 0.35), r, Color(0, 0, 0, 0.35))
-	draw_circle(p, r + 2.5, RARITY_OUTLINE[e.rarity])
-	draw_circle(p, r, body)
-	# Eyes, facing the character.
-	var face := (sim.player.pos * PX - p).normalized()
-	var side := Vector2(-face.y, face.x)
-	var eye := Color("ff3a2a") if e.rarity != "normal" else Color("e8d48a")
-	draw_circle(p + face * r * 0.45 + side * r * 0.3, maxf(2.0, r * 0.13), eye)
-	draw_circle(p + face * r * 0.45 - side * r * 0.3, maxf(2.0, r * 0.13), eye)
-	if e.monster_id == "bone_archer":
-		draw_arc(p + face * r * 0.9, r * 0.7, face.angle() - 1.1, face.angle() + 1.1, 10, Color("a89a7a"), 2)
-	# Health bar once damaged, always for rares and bosses.
-	if e.life < e.max_life or e.rarity in ["rare", "boss"]:
-		var w := maxf(28.0, r * 2.2)
-		var top := p + Vector2(-w / 2, -r - 12)
-		draw_rect(Rect2(top, Vector2(w, 5)), Color(0, 0, 0, 0.8))
-		draw_rect(Rect2(top, Vector2(w * clampf(e.life / e.max_life, 0, 1), 5)), Color("c0302a"))
-	if e.rarity in ["rare", "boss"]:
-		var label := e.name if e.rare_mod == "" else "%s (%s)" % [e.name, sim.data.rarities["rare_mods"][e.rare_mod]["name"]]
-		draw_string_outline(font, p + Vector2(0, -r - 18), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 14, 4, Color.BLACK)
-		draw_string(font, p + Vector2(0, -r - 18), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 14, RARITY_OUTLINE[e.rarity])
+func _draw_fx() -> void:
+	if sim == null:
+		return
+	for e in effects:
+		_draw_effect(e)
+	for p in particles:
+		if p["add"]:
+			continue
+		var k: float = p["t"] / p["dur"]
+		fx.draw_rect(Rect2(p["pos"] - Vector2.ONE * p["size"] / 2.0, Vector2.ONE * p["size"]), Color(p["color"], 1.0 - k * k))
 
 
-func _draw_player() -> void:
-	var pl := sim.player
-	var p := screen_pos(pl)
-	var r := 0.48 * PX
-	var body := Color("cdbb92")
-	if pl.hit_flash > 0.0:
-		body = body.lerp(Color("ff4030"), 0.5)
-	if not pl.is_alive():
-		body = Color("4a3a30")
-	draw_circle(p + Vector2(0, r * 0.35), r * 1.1, Color(0, 0, 0, 0.4))
-	draw_circle(p, r + 3, Color("1a1410"))
-	draw_circle(p, r, body)
-	# Hood and a weapon pointing at the nearest monster.
-	var face := Vector2.RIGHT
-	var nearest: Fighter = null
-	var best := INF
-	for e in sim.enemies:
-		if e.is_alive() and pl.distance_to(e) < best:
-			best = pl.distance_to(e)
-			nearest = e
-	if nearest != null:
-		face = (screen_pos(nearest) - p).normalized()
-	draw_circle(p - face * r * 0.15, r * 0.7, Color("3a2e26"))
-	draw_line(p + face * r * 0.6, p + face * r * 1.6, Color("d8d8d0"), 4)
-	draw_circle(p + face * r * 0.35, 3.5, Color("ffdd88"))
-	# Life and mana bars under the character.
-	var w := 44.0
-	var bar := p + Vector2(-w / 2, r + 8)
-	draw_rect(Rect2(bar, Vector2(w, 5)), Color(0, 0, 0, 0.8))
-	draw_rect(Rect2(bar, Vector2(w * clampf(pl.life / pl.max_life, 0, 1), 5)), Color("d03838"))
-	draw_rect(Rect2(bar + Vector2(0, 6), Vector2(w, 4)), Color(0, 0, 0, 0.8))
-	draw_rect(Rect2(bar + Vector2(0, 6), Vector2(w * clampf(pl.mana / maxf(1.0, pl.max_mana), 0, 1), 4)), Color("3a6ad8"))
+func _draw_glow() -> void:
+	if sim == null:
+		return
+	for p in particles:
+		if not p["add"]:
+			continue
+		var k: float = p["t"] / p["dur"]
+		var s: float = p["size"] * (1.0 - k * 0.5)
+		glow_layer.draw_rect(Rect2(p["pos"] - Vector2.ONE * s / 2.0, Vector2.ONE * s), Color(p["color"], 1.0 - k))
+	# Loot beams.
+	for dr in drops:
+		if dr["rarity"] in ["rare", "gem"] or dr["upgrade"]:
+			var col := Color(TextFormat.RARITY_COLORS.get(dr["rarity"], "#ffffff"))
+			if dr["upgrade"]:
+				col = Color("7ee07a")
+			var h := 120.0 if dr["upgrade"] else 80.0
+			var fade := _drop_fade(dr) * (0.7 + 0.3 * sin(clock * 4.0))
+			glow_layer.draw_rect(Rect2(dr["pos"] + Vector2(-3, -h), Vector2(6, h)), Color(col, 0.35 * fade))
+			glow_layer.draw_rect(Rect2(dr["pos"] + Vector2(-1, -h), Vector2(2, h)), Color(col, 0.6 * fade))
+	for e in effects:
+		var k: float = e["t"] / e["dur"]
+		match e["kind"]:
+			"bolt":
+				var travel := clampf(k / 0.45, 0.0, 1.0)
+				if travel < 1.0:
+					var head: Vector2 = e["from"].lerp(e["to"], travel)
+					var tail: Vector2 = e["from"].lerp(e["to"], maxf(0.0, travel - 0.25))
+					if e["jagged"]:
+						_jagged(glow_layer, tail, head, e["color"], 3.0)
+					else:
+						glow_layer.draw_line(tail, head, Color(e["color"], 0.5), 6)
+						glow_layer.draw_texture_rect(Art.glow(), Rect2(head - Vector2(22, 22), Vector2(44, 44)), false, e["color"])
+						glow_layer.draw_circle(head, 4, Color.WHITE)
+						if randf() < 0.6:
+							particles.append({"pos": head, "vel": Vector2(randf_range(-30, 30), randf_range(-30, 30)), "t": 0.0, "dur": 0.35, "color": e["color"], "size": 3.0, "add": true, "grav": 0.0})
+				elif not e["burst"]:
+					e["burst"] = true
+					_burst(e["to"], e["color"], 12, maxf(e["radius"], 30.0) * 2.5, true)
+			"pillar":
+				var h := 160.0
+				glow_layer.draw_rect(Rect2(e["pos"] + Vector2(-8, -h), Vector2(16, h)), Color(e["color"], 0.45 * (1.0 - k)))
+				glow_layer.draw_rect(Rect2(e["pos"] + Vector2(-2, -h), Vector2(4, h)), Color(Color.WHITE, 0.5 * (1.0 - k)))
 
 
-func _draw_effect(fx: Dictionary) -> void:
-	var k: float = fx["t"] / fx["dur"]
-	var col: Color = fx["color"]
-	match fx["kind"]:
+func _draw_effect(e: Dictionary) -> void:
+	var k: float = e["t"] / e["dur"]
+	var col: Color = e["color"]
+	match e["kind"]:
 		"slash":
-			var a: float = fx["dir"].angle()
+			var a: float = e["dir"].angle()
 			col.a = 1.0 - k
-			var r: float = fx["radius"]
-			draw_arc(fx["pos"] - fx["dir"] * r * 0.4, r, a - 1.2 + k * 0.6, a + 1.2 + k * 0.6, 16, col, 5.0 * (1.0 - k) + 1.0)
+			var r: float = e["radius"]
+			fx.draw_arc(e["pos"] - e["dir"] * r * 0.4, r, a - 1.2 + k * 0.6, a + 1.2 + k * 0.6, 18, col, 6.0 * (1.0 - k) + 1.0)
+			fx.draw_arc(e["pos"] - e["dir"] * r * 0.4, r, a - 0.9 + k * 0.6, a + 0.9 + k * 0.6, 18, Color(1, 1, 1, col.a), 2.0)
 			if r > PX:
-				var fill := col
-				fill.a = 0.18 * (1.0 - k)
-				draw_circle(fx["pos"], r, fill)
+				fx.draw_circle(e["pos"], r, Color(col, 0.15 * (1.0 - k)))
 		"bolt":
 			var travel := clampf(k / 0.45, 0.0, 1.0)
-			var head: Vector2 = fx["from"].lerp(fx["to"], travel)
-			if travel < 1.0:
-				var tail: Vector2 = fx["from"].lerp(fx["to"], maxf(0.0, travel - 0.2))
-				if fx["jagged"]:
-					_jagged(tail, head, col, 3.0)
-				else:
-					draw_line(tail, head, Color(col, 0.35), 3)
-					draw_circle(head, 12, Color(col, 0.25))
-					draw_circle(head, 7, col)
-					draw_circle(head, 3, Color.WHITE)
-			else:
+			if travel >= 1.0:
 				var bk := (k - 0.45) / 0.55
-				var r: float = maxf(fx["radius"], 14.0)
-				var fill := col
-				fill.a = 0.5 * (1.0 - bk)
-				draw_circle(fx["to"], r * (0.6 + 0.4 * bk), fill)
-				draw_arc(fx["to"], r * (0.6 + 0.4 * bk), 0, TAU, 24, Color(col, 1.0 - bk), 2)
+				var r: float = maxf(e["radius"], 14.0)
+				fx.draw_circle(e["to"], r * (0.6 + 0.4 * bk), Color(col, 0.4 * (1.0 - bk)))
+				fx.draw_arc(e["to"], r * (0.6 + 0.4 * bk), 0, TAU, 24, Color(col, 1.0 - bk), 2)
 		"nova":
-			var r: float = fx["radius"] * (0.3 + 0.7 * k)
-			draw_circle(fx["pos"], r, Color(col, 0.25 * (1.0 - k)))
-			draw_arc(fx["pos"], r, 0, TAU, 40, Color(col, 1.0 - k), 4)
-		"burst":
-			draw_circle(fx["pos"], fx["radius"] * (0.4 + 0.6 * k), Color(col, 0.6 * (1.0 - k)))
-		"pillar":
-			var h := 120.0
-			draw_rect(Rect2(fx["pos"] + Vector2(-5, -h), Vector2(10, h)), Color(col, 0.6 * (1.0 - k)))
+			var r: float = e["radius"] * (0.3 + 0.7 * k)
+			fx.draw_circle(e["pos"], r, Color(col, 0.22 * (1.0 - k)))
+			fx.draw_arc(e["pos"], r, 0, TAU, 48, Color(col, 1.0 - k), 5)
+			fx.draw_arc(e["pos"], r * 0.92, 0, TAU, 48, Color(1, 1, 1, 0.6 * (1.0 - k)), 2)
 		"shot":
-			var head: Vector2 = fx["from"].lerp(fx["to"], k)
-			draw_line(fx["from"].lerp(fx["to"], maxf(0.0, k - 0.3)), head, Color(col, 0.9), 3)
+			var head: Vector2 = e["from"].lerp(e["to"], k)
+			fx.draw_line(e["from"].lerp(e["to"], maxf(0.0, k - 0.3)), head, Color(col, 0.9), 3)
 		"claw":
 			col.a = 1.0 - k
-			var side := Vector2(-fx["dir"].y, fx["dir"].x)
+			var side := Vector2(-e["dir"].y, e["dir"].x)
 			for i in 3:
 				var o: Vector2 = side * (i - 1) * 6.0
-				draw_line(fx["pos"] + o - fx["dir"] * 10, fx["pos"] + o + fx["dir"] * 10, col, 2)
+				fx.draw_line(e["pos"] + o - e["dir"] * 10, e["pos"] + o + e["dir"] * 10, col, 2)
 		"ring":
-			draw_arc(fx["pos"], fx["radius"] * (0.5 + k), 0, TAU, 32, Color(col, 1.0 - k), 4)
+			fx.draw_arc(e["pos"], e["radius"] * (0.5 + k), 0, TAU, 32, Color(col, 1.0 - k), 4)
 
 
-func _jagged(a: Vector2, b: Vector2, col: Color, width: float) -> void:
+func _jagged(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, width: float) -> void:
 	var points := PackedVector2Array([a])
 	var n := 6
 	var side := (b - a).normalized().orthogonal()
 	for i in range(1, n):
-		points.append(a.lerp(b, float(i) / n) + side * randf_range(-8, 8))
+		points.append(a.lerp(b, float(i) / n) + side * randf_range(-9, 9))
 	points.append(b)
-	draw_polyline(points, Color(col, 0.4), width + 4)
-	draw_polyline(points, col, width)
+	ci.draw_polyline(points, Color(col, 0.35), width + 5)
+	ci.draw_polyline(points, col, width)
+	ci.draw_polyline(points, Color.WHITE, 1.0)
+
+
+## Text centred on `pos`, with a dark outline.
+func _text(pos: Vector2, text: String, size: int, col: Color) -> void:
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var at := pos - Vector2(w / 2.0, 0)
+	text_layer.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, col.a))
+	text_layer.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+func _draw_text() -> void:
+	if sim == null:
+		return
+	for e in sim.enemies:
+		if e.is_alive() and e.rarity in ["rare", "boss"]:
+			var p := screen_pos(e)
+			var label := e.name if e.rare_mod == "" else "%s (%s)" % [e.name, sim.data.rarities["rare_mods"][e.rare_mod]["name"]]
+			var at := p + Vector2(0, -26 * RARITY_SCALE[e.rarity] - 12)
+			_text(at, label, 13, RARITY_OUTLINE[e.rarity])
+	for dr in drops:
+		var fade := _drop_fade(dr)
+		var col := Color(TextFormat.RARITY_COLORS.get(dr["rarity"], "#ffffff"))
+		var at: Vector2 = dr["pos"] + Vector2(0, -22)
+		var label: String = dr["name"]
+		var size := 12
+		if dr["upgrade"]:
+			label = "▲ " + label
+			size = 14
+		_text(at, label, size, Color(col, fade))
+		if dr["note"] != "":
+			var nc := Color("7ee07a") if dr["upgrade"] else Color("9a8c78")
+			_text(at + Vector2(0, -15), dr["note"], 11, Color(nc, fade))
+	for f in floaters:
+		var k: float = f["t"] / f["dur"]
+		var size := 22 if f["big"] else 14
+		if f["big"]:
+			size = int(size * (1.0 + 0.5 * maxf(0.0, 1.0 - k * 6.0)))
+		var col: Color = f["color"]
+		col.a = 1.0 - k * k
+		var p: Vector2 = f["pos"] + Vector2(0, -40.0 * k)
+		var text: String = f["text"] + ("!" if f["big"] and f["text"].is_valid_int() else "")
+		_text(p, text, size, col)
